@@ -1,0 +1,16 @@
+# Database credentials
+backend/.env
+backend/.env.*
+
+# Python virtual environments
+backend/venv/
+backend/.venv/
+backend/__pycache__/
+backend/**/*.pyc
+# Other temporary files
+.DS_Store
+Thumbs.db
+# Large source GeoPackages (preserved locally, excluded from GitHub)
+/open_datasets/malawi.gpkg
+/Lilongwe_Buildings.gpkg
+/Lilongwe_Buildings_UTM.gpkg
