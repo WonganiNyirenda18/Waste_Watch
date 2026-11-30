@@ -1,0 +1,11 @@
+
+Flask
+Flask-Cors
+python-dotenv
+psycopg[binary]
+rasterio
+numpy
+scipy
+shapely
+geopandas
+gunicorn
