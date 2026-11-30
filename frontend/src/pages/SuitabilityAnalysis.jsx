@@ -1,5 +1,6 @@
+
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 
 const PROFILES = {
   balanced: { water: 30, residential: 25, roads: 15, population: 15, landuse: 15 },
@@ -67,26 +68,40 @@ const CRITERIA = [
 ]
 
 export default function SuitabilityAnalysis() {
+  const navigate = useNavigate()
+
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
   const [activeProfile, setActiveProfile] = useState('environmental')
   const [weights, setWeights] = useState(PROFILES.environmental)
 
   const total =
-    weights.water + weights.residential + weights.roads + weights.population + weights.landuse
+    weights.water +
+    weights.residential +
+    weights.roads +
+    weights.population +
+    weights.landuse
+
   const isTotalValid = total === 100
 
   function selectProfile(name) {
     setActiveProfile(name)
+
     if (PROFILES[name]) {
       setWeights({ ...PROFILES[name] })
     }
+
+    setError('')
   }
 
   function handleSliderChange(key, value) {
     const parsed = Math.max(0, Math.min(100, Number(value)))
+
     const otherTotal = Object.entries(weights).reduce(
       (sum, [k, val]) => (k === key ? sum : sum + val),
       0,
     )
+
     const maxAllowed = Math.max(0, 100 - otherTotal)
 
     if (parsed > weights[key] && weights[key] >= maxAllowed) {
@@ -99,10 +114,12 @@ export default function SuitabilityAnalysis() {
 
     setWeights((prev) => {
       const current = prev[key]
+
       const prevOtherTotal = Object.entries(prev).reduce(
         (sum, [k, val]) => (k === key ? sum : sum + val),
         0,
       )
+
       const prevMaxAllowed = Math.max(0, 100 - prevOtherTotal)
 
       if (parsed > current && current >= prevMaxAllowed) {
@@ -110,6 +127,7 @@ export default function SuitabilityAnalysis() {
       }
 
       const clamped = Math.min(parsed, prevMaxAllowed)
+
       if (clamped === current) {
         return prev
       }
@@ -119,18 +137,75 @@ export default function SuitabilityAnalysis() {
         [key]: clamped,
       }
     })
+
+    setError('')
   }
 
   function handleSliderKeyDown(event) {
-    const isIncreaseKey = ['ArrowRight', 'ArrowUp', 'PageUp', 'End'].includes(event.key)
+    const isIncreaseKey = ['ArrowRight', 'ArrowUp', 'PageUp', 'End'].includes(
+      event.key,
+    )
+
     if (isIncreaseKey && total >= 100) {
       event.preventDefault()
     }
   }
 
-  function handleRunClick(event) {
-    if (!isTotalValid) {
-      event.preventDefault()
+  // Send the selected profile and weights to the Flask GIS backend.
+  async function handleRunClick() {
+    if (!isTotalValid || loading) {
+      return
+    }
+
+    setLoading(true)
+    setError('')
+
+    try {
+      const payload =
+        activeProfile === 'custom'
+          ? {
+              profile: 'custom',
+              weights,
+            }
+          : {
+              profile: activeProfile,
+            }
+
+      const response = await fetch(
+        'http://127.0.0.1:5000/api/analysis/run',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(payload),
+        },
+      )
+
+      const data = await response.json()
+
+      if (!response.ok || data.status !== 'success') {
+        throw new Error(
+          data.message || 'Analysis failed. Please try again.',
+        )
+      }
+
+      // Navigate only after the backend successfully completes the analysis.
+      navigate('/suitability-map', {
+        state: {
+          profile: activeProfile,
+          weights,
+          results: data.results,
+        },
+      })
+    } catch (err) {
+      console.error('Suitability analysis error:', err)
+
+      setError(
+        err.message || 'Unable to connect to the GIS backend.',
+      )
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -145,9 +220,14 @@ export default function SuitabilityAnalysis() {
                 recycling
               </span>
             </div>
+
             <div>
-              <p className="font-headline text-title-md text-light-on-surface">WasteWatch GIS</p>
-              <p className="text-body-sm text-light-on-surface-variant">Lilongwe City Council</p>
+              <p className="font-headline text-title-md text-light-on-surface">
+                WasteWatch GIS
+              </p>
+              <p className="text-body-sm text-light-on-surface-variant">
+                Lilongwe City Council
+              </p>
             </div>
           </div>
 
@@ -161,6 +241,7 @@ export default function SuitabilityAnalysis() {
               </span>
               <span>Overview</span>
             </Link>
+
             <Link
               to="/suitability-analysis"
               aria-current="page"
@@ -175,6 +256,7 @@ export default function SuitabilityAnalysis() {
               </span>
               <span>Suitability Analysis</span>
             </Link>
+
             <Link
               to="/suitability-map"
               className="flex items-center gap-gutter-md px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change"
@@ -184,6 +266,7 @@ export default function SuitabilityAnalysis() {
               </span>
               <span>Map Explorer</span>
             </Link>
+
             <div className="pt-3 mt-2 border-t border-light-outline-variant flex flex-col gap-gutter-xs" />
           </nav>
         </div>
@@ -197,6 +280,7 @@ export default function SuitabilityAnalysis() {
             <h1 className="font-headline text-headline-md text-light-on-surface">
               Suitability Analysis Categories
             </h1>
+
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-light-surface-container text-light-on-surface-variant font-label text-label-md">
               <span
                 className="material-symbols-outlined text-[16px] text-light-primary"
@@ -207,6 +291,7 @@ export default function SuitabilityAnalysis() {
               Lilongwe City Study Area
             </span>
           </div>
+
           <div className="flex items-center gap-gutter-md">
             <Link
               to="/suitability-map"
@@ -233,21 +318,25 @@ export default function SuitabilityAnalysis() {
               </span>
               <span>1. Study Area: Lilongwe City</span>
             </span>
+
             <span
               className="material-symbols-outlined text-light-on-surface-variant text-[18px]"
               aria-hidden="true"
             >
               arrow_forward
             </span>
+
             <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-light-primary text-light-on-primary">
               <span>2. Select Profile &amp; Criteria Weights</span>
             </span>
+
             <span
               className="material-symbols-outlined text-light-on-surface-variant text-[18px]"
               aria-hidden="true"
             >
               arrow_forward
             </span>
+
             <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-light-surface-container text-light-on-surface-variant">
               <span>3. Run GIS Engine &amp; Inspect Map</span>
             </span>
@@ -266,6 +355,7 @@ export default function SuitabilityAnalysis() {
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-gutter-md items-stretch">
               {PROFILE_CARDS.map((card) => {
                 const isSelected = activeProfile === card.id
+
                 return (
                   <button
                     key={card.id}
@@ -280,22 +370,30 @@ export default function SuitabilityAnalysis() {
                     <div className="flex items-center justify-between w-full">
                       <h3
                         className={`font-headline text-title-md ${
-                          isSelected ? 'text-light-primary' : 'text-light-on-surface'
+                          isSelected
+                            ? 'text-light-primary'
+                            : 'text-light-on-surface'
                         }`}
                       >
                         {card.title}
                       </h3>
                     </div>
+
                     <p
                       className={`text-body-sm text-pretty ${
-                        isSelected ? 'text-light-on-surface' : 'text-light-on-surface-variant'
+                        isSelected
+                          ? 'text-light-on-surface'
+                          : 'text-light-on-surface-variant'
                       }`}
                     >
                       {card.description}
                     </p>
+
                     <span
                       className={`font-mono text-mono-sm tabular-nums ${
-                        card.isSummaryMuted ? 'text-light-on-surface-variant' : 'text-light-primary'
+                        card.isSummaryMuted
+                          ? 'text-light-on-surface-variant'
+                          : 'text-light-primary'
                       }`}
                     >
                       {card.summary}
@@ -315,12 +413,17 @@ export default function SuitabilityAnalysis() {
                   <h2 className="font-headline text-headline-sm text-light-on-surface">
                     Five Weighted Criteria
                   </h2>
+
                   <p className="text-body-sm text-light-on-surface-variant">
                     All weights must be non-negative and sum to exactly 100%.
                   </p>
                 </div>
+
                 <div className="flex items-center gap-gutter-sm">
-                  <span className="text-label-md text-light-on-surface-variant">Total:</span>
+                  <span className="text-label-md text-light-on-surface-variant">
+                    Total:
+                  </span>
+
                   <span
                     role="status"
                     className={`inline-flex items-center justify-center px-3 py-1 rounded-full tabular-nums ${
@@ -329,14 +432,19 @@ export default function SuitabilityAnalysis() {
                         : 'bg-light-error text-light-on-error'
                     }`}
                   >
-                    <span className="font-mono text-mono-md">{total}%</span>
+                    <span className="font-mono text-mono-md">
+                      {total}%
+                    </span>
                   </span>
                 </div>
               </div>
 
               <div className="flex flex-col gap-gutter-lg">
                 {CRITERIA.map((criterion) => (
-                  <label key={criterion.key} className="flex flex-col gap-gutter-xs w-full">
+                  <label
+                    key={criterion.key}
+                    className="flex flex-col gap-gutter-xs w-full"
+                  >
                     <div className="flex items-center justify-between">
                       <span className="font-label text-label-lg text-light-on-surface">
                         {criterion.label}{' '}
@@ -344,20 +452,25 @@ export default function SuitabilityAnalysis() {
                           ({criterion.key})
                         </span>
                       </span>
+
                       <span className="font-mono text-mono-md text-light-primary tabular-nums">
                         {weights[criterion.key]}%
                       </span>
                     </div>
+
                     <input
                       type="range"
                       min="0"
                       max="100"
                       step="1"
                       value={weights[criterion.key]}
-                      onChange={(e) => handleSliderChange(criterion.key, e.target.value)}
+                      onChange={(e) =>
+                        handleSliderChange(criterion.key, e.target.value)
+                      }
                       onKeyDown={handleSliderKeyDown}
                       className="w-full h-2 bg-light-surface-container-high rounded-full appearance-none cursor-pointer accent-light-primary"
                     />
+
                     <span className="text-body-sm text-light-on-surface-variant">
                       {criterion.description}
                     </span>
@@ -376,9 +489,10 @@ export default function SuitabilityAnalysis() {
                   >
                     warning
                   </span>
+
                   <span className="text-body-sm text-light-on-surface">
-                    Current total is {total}% ({100 - total}% remaining). Adjust criteria so weights
-                    equal exactly 100%.
+                    Current total is {total}% ({100 - total}% remaining).
+                    Adjust criteria so weights equal exactly 100%.
                   </span>
                 </div>
               )}
@@ -394,56 +508,96 @@ export default function SuitabilityAnalysis() {
               </div>
             </section>
 
-            {/* Right: Stage 1 Mandatory Exclusions & Submit */}
+            {/* Right: Mandatory Exclusions & Submit */}
             <aside className="lg:col-span-5 flex flex-col gap-gutter-lg">
               <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-6 flex flex-col gap-gutter-md">
                 <header className="flex items-center justify-between">
                   <h2 className="font-headline text-headline-sm text-light-on-surface">
                     Stage 1: Mandatory Exclusions
                   </h2>
-                  <span className="w-3 h-3 rounded-full bg-exclusion" aria-hidden="true" />
+
+                  <span
+                    className="w-3 h-3 rounded-full bg-exclusion"
+                    aria-hidden="true"
+                  />
                 </header>
+
                 <p className="text-body-sm text-light-on-surface-variant text-pretty">
-                  Before weighted scoring runs, the backend removes known existing disposal sites
-                  and their surrounding buffer zones so they are never recommended as new sites.
+                  Existing disposal sites should be excluded from new-site
+                  recommendations using their locations and surrounding buffer
+                  zones. However, no existing disposal-site geometries are
+                  currently recorded in the database.
                 </p>
+
                 <div className="bg-light-surface-container-low rounded p-3.5 flex flex-col gap-gutter-sm">
                   <div className="flex items-center justify-between">
                     <span className="font-label text-label-md text-light-on-surface">
-                      Area 38 Disposal Site
+                      Existing disposal sites
                     </span>
+
                     <span className="px-2 py-0.5 rounded-full bg-light-tertiary-container text-light-on-tertiary-container text-label-sm">
-                      Excluded + Buffer
+                      No records found
                     </span>
                   </div>
+
                   <div className="flex items-center justify-between">
                     <span className="font-label text-label-md text-light-on-surface">
                       Chinsenseta Site
                     </span>
+
                     <span className="px-2 py-0.5 rounded-full bg-light-surface-container-high text-light-on-surface-variant text-label-sm">
-                      Proposed (Verify)
+                      Requires verification
                     </span>
                   </div>
                 </div>
               </article>
 
+              {/* Run Analysis */}
               <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-6 flex flex-col gap-gutter-md">
-                <Link
-                  to="/suitability-map"
-                  state={{ profile: activeProfile, weights }}
+                <button
+                  type="button"
                   onClick={handleRunClick}
-                  aria-disabled={!isTotalValid}
+                  disabled={!isTotalValid || loading}
                   className={`w-full inline-flex items-center justify-center gap-gutter-sm px-5 py-3 rounded bg-light-primary text-light-on-primary font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change ${
-                    isTotalValid
+                    isTotalValid && !loading
                       ? 'hover:bg-light-primary-container'
                       : 'opacity-50 cursor-not-allowed'
                   }`}
                 >
                   <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                    play_arrow
+                    {loading ? 'hourglass_top' : 'play_arrow'}
                   </span>
-                  <span>Run Suitability Analysis</span>
-                </Link>
+
+                  <span>
+                    {loading
+                      ? 'Running GIS Analysis...'
+                      : 'Run Suitability Analysis'}
+                  </span>
+                </button>
+
+                {loading && (
+                  <p
+                    className="text-body-sm text-light-on-surface-variant text-center"
+                    role="status"
+                  >
+                    Processing spatial data. Please wait while the GIS engine
+                    calculates suitability scores.
+                  </p>
+                )}
+
+                {error && (
+                  <div
+                    className="p-3 rounded bg-light-surface-container-low border border-status-warning text-body-sm text-light-on-surface"
+                    role="alert"
+                  >
+                    <strong>Analysis failed:</strong> {error}
+                  </div>
+                )}
+
+                <p className="text-body-sm text-light-on-surface-variant text-center">
+                  The results map will open automatically after successful
+                  analysis.
+                </p>
               </article>
             </aside>
           </div>
