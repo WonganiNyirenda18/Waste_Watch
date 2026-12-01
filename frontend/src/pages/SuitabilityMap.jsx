@@ -34,20 +34,22 @@ const CLASS_COLORS = {
 }
 
 const LEGEND_ITEMS = [
-  { label: 'Very High', color: CLASS_COLORS['Very High'] },
-  { label: 'High', color: CLASS_COLORS.High },
-  { label: 'Moderate', color: CLASS_COLORS.Moderate },
-  { label: 'Low', color: CLASS_COLORS.Low },
-  { label: 'Very Low', color: CLASS_COLORS['Very Low'] },
+  { label: 'Very High', range: '80–100', meaning: 'High scores against the selected criteria; merits further investigation.', color: CLASS_COLORS['Very High'] },
+  { label: 'High', range: '60–79', meaning: 'Relatively favourable screening scores.', color: CLASS_COLORS.High },
+  { label: 'Moderate', range: '40–59', meaning: 'Mixed screening characteristics.', color: CLASS_COLORS.Moderate },
+  { label: 'Low', range: '20–39', meaning: 'Less favourable screening scores.', color: CLASS_COLORS.Low },
+  { label: 'Very Low', range: 'Below 20', meaning: 'The least favourable screening scores.', color: CLASS_COLORS['Very Low'] },
 ]
 
 const CRITERIA_LABELS = {
-  water: 'Water bodies',
-  residential: 'Residential areas',
+  water: 'Distance from water bodies',
+  residential: 'Distance from residential areas',
   roads: 'Road accessibility',
   population: 'Population density',
-  landuse: 'Land use / land cover',
+  landuse: 'Land use and land cover',
 }
+
+const API_BASE_URL = 'http://127.0.0.1:5000'
 
 function formatNumber(value, decimals = 0) {
   if (value === undefined || value === null || Number.isNaN(Number(value))) {
@@ -205,6 +207,7 @@ function SuitabilityMapViewer({ rasterUrl }) {
         center={[-13.9833, 33.7833]}
         zoom={11}
         scrollWheelZoom
+        zoomControl
         className="w-full h-full z-0"
       >
         <TileLayer
@@ -240,7 +243,7 @@ function SuitabilityMapViewer({ rasterUrl }) {
         <div className="absolute top-3 right-3 z-[500] bg-white/95 shadow rounded px-3 py-2 text-label-sm text-green-800 pointer-events-none">
           <span className="inline-flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-green-600" />
-            Actual GIS raster displayed
+            Assessment layer displayed
           </span>
         </div>
       )}
@@ -250,8 +253,40 @@ function SuitabilityMapViewer({ rasterUrl }) {
 
 export default function SuitabilityMap() {
   const location = useLocation()
+  const [savedLatest, setSavedLatest] = useState(null)
+  const [latestStatus, setLatestStatus] = useState(location.state?.results ? 'ready' : 'loading')
+  const [latestError, setLatestError] = useState('')
 
-  const results = location.state?.results
+  useEffect(() => {
+    if (location.state?.results) {
+      setLatestStatus('ready')
+      return undefined
+    }
+
+    const controller = new AbortController()
+    async function loadLatest() {
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/analysis/latest`, {
+          signal: controller.signal,
+          cache: 'no-store',
+        })
+        const data = await response.json()
+        if (!response.ok || data.status !== 'success') {
+          throw new Error(data.message || 'Could not retrieve saved assessment results.')
+        }
+        setSavedLatest(data.latest || null)
+        setLatestStatus(data.latest?.results ? 'ready' : 'empty')
+      } catch (error) {
+        if (error.name === 'AbortError') return
+        setLatestError(error.message || 'Could not connect to the WasteWatch service.')
+        setLatestStatus('error')
+      }
+    }
+    loadLatest()
+    return () => controller.abort()
+  }, [location.state])
+
+  const results = location.state?.results || savedLatest?.results
 
   const activeProfile =
     results?.profile || location.state?.profile || 'environmental'
@@ -273,9 +308,7 @@ export default function SuitabilityMap() {
     count: Number(classificationCounts[item.label] || 0),
   }))
 
-  const totalClassifiedCells =
-    Number(results?.valid_cells) ||
-    classCounts.reduce((sum, item) => sum + item.count, 0)
+  const totalClassifiedCells = classCounts.reduce((sum, item) => sum + item.count, 0)
 
   const rasterUrl =
     outputs.classification_raster || outputs.suitability_raster || ''
@@ -330,6 +363,9 @@ export default function SuitabilityMap() {
           >
             Suitability Analysis
           </Link>
+          <Link to="/suitability-map" aria-current="page" className="block py-2 text-light-on-surface-variant">
+            Map Explorer
+          </Link>
         </aside>
 
         <main className="flex-1 p-6 lg:p-10 flex items-center justify-center">
@@ -339,12 +375,15 @@ export default function SuitabilityMap() {
             </span>
 
             <h1 className="font-headline text-headline-sm mt-3">
-              No Analysis Results Yet
+              {latestStatus === 'loading' ? 'Retrieving saved assessment' : latestStatus === 'error' ? 'Assessment results unavailable' : 'No assessment results yet'}
             </h1>
 
             <p className="text-body-sm text-light-on-surface-variant mt-3">
-              Run a suitability analysis first. Your map, statistics,
-              classification counts and raster downloads will appear here.
+              {latestStatus === 'loading'
+                ? 'Checking the backend for the latest saved results.'
+                : latestStatus === 'error'
+                  ? `${latestError} The map is not showing stale results.`
+                  : 'Run an assessment to view its score distribution, criteria, map overlay and downloadable outputs. Results are screening information and do not approve a disposal site.'}
             </p>
 
             <Link
@@ -352,7 +391,7 @@ export default function SuitabilityMap() {
               className="inline-flex items-center justify-center gap-2 mt-6 px-5 py-3 rounded bg-light-primary text-light-on-primary font-label"
             >
               <span className="material-symbols-outlined">tune</span>
-              Go to Suitability Analysis
+              {latestStatus === 'error' ? 'Try suitability analysis' : 'Start an assessment'}
             </Link>
           </section>
         </main>
@@ -428,11 +467,11 @@ export default function SuitabilityMap() {
         <header className="bg-light-surface-container-lowest border-b border-light-outline-variant px-6 py-4 flex flex-wrap items-center justify-between gap-gutter-md">
           <div className="flex flex-wrap items-center gap-gutter-md">
             <h1 className="font-headline text-headline-md text-light-on-surface">
-              Suitability Map &amp; Results
+              Assessment results
             </h1>
 
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-md">
-              Profile: {profileLabel}
+                    Profile: {profileLabel}
             </span>
           </div>
 
@@ -447,54 +486,23 @@ export default function SuitabilityMap() {
           </Link>
         </header>
 
-        <main className="flex-1 p-6 flex flex-col gap-gutter-lg max-w-7xl w-full mx-auto">
-          {/* Statistics */}
-          <section
-            aria-label="Analysis summary statistics"
-            className="grid grid-cols-2 lg:grid-cols-5 gap-gutter-md"
-          >
-            {[
-              {
-                label: 'Minimum Score',
-                value: formatNumber(statistics.minimum_score, 2),
-              },
-              {
-                label: 'Mean Score',
-                value: formatNumber(statistics.mean_score, 2),
-                highlight: true,
-              },
-              {
-                label: 'Maximum Score',
-                value: formatNumber(statistics.maximum_score, 2),
-              },
-              {
-                label: 'Valid Raster Cells',
-                value: formatNumber(results.valid_cells),
-              },
-              {
-                label: 'Missing Land-Use Cells',
-                value: formatNumber(results.missing_landuse_cells),
-              },
-            ].map((stat) => (
-              <div
-                key={stat.label}
-                className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-3.5"
-              >
-                <p className="text-label-md text-light-on-surface-variant">
-                  {stat.label}
-                </p>
-
-                <p
-                  className={`font-headline text-headline-sm tabular-nums mt-0.5 ${
-                    stat.highlight
-                      ? 'text-light-primary'
-                      : 'text-light-on-surface'
-                  }`}
-                >
-                  {stat.value}
-                </p>
+        <main className="flex-1 p-6 lg:p-8 flex flex-col gap-gutter-lg max-w-7xl w-full mx-auto">
+          <section aria-label="Assessment overview" className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-6 lg:p-7">
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-gutter-lg items-center">
+              <div className="md:col-span-4">
+                <p className="text-label-md text-light-primary">OVERALL SUITABILITY ASSESSMENT</p>
+                <p className="font-headline text-display-lg text-light-primary tabular-nums mt-2">{formatNumber(statistics.mean_score, 2)}<span className="text-headline-sm text-light-on-surface-variant font-body"> / 100</span></p>
+                <p className="text-body-sm text-light-on-surface-variant mt-2">Mean score across the assessed study area.</p>
               </div>
-            ))}
+              <div className="md:col-span-8 md:border-l md:border-light-outline-variant md:pl-7">
+                <h2 className="font-headline text-headline-sm">How to read this assessment</h2>
+                <p className="text-body-md text-light-on-surface-variant mt-2">The score summarises how the study area performed against the selected criteria and weights. Higher scores indicate more favourable results within this screening model. They are an early planning signal, not a site recommendation or approval.</p>
+                <div className="flex flex-wrap gap-2 mt-4">
+                  <span className="px-3 py-1.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-md">{profileLabel} profile</span>
+                  <span className="px-3 py-1.5 rounded-full bg-light-surface-container text-light-on-surface-variant font-label text-label-md">{formatNumber(results.valid_cells)} analysis grid units assessed</span>
+                </div>
+              </div>
+            </div>
           </section>
 
           {/* Map and Inspector */}
@@ -510,40 +518,19 @@ export default function SuitabilityMap() {
                   </h2>
 
                   <p className="text-body-sm text-light-on-surface-variant">
-                    Actual GIS classification raster over OpenStreetMap
+                    Suitability screening overlay over OpenStreetMap
                   </p>
                 </div>
 
-                <span className="font-mono text-mono-sm text-light-on-surface-variant">
-                  EPSG:32736
-                </span>
+                <span className="text-label-sm text-light-on-surface-variant">Use + / − or mouse wheel to zoom · drag to pan</span>
               </div>
 
               <SuitabilityMapViewer rasterUrl={rasterUrl} />
 
               {/* Legend */}
               <div className="p-4 border-t border-light-outline-variant">
-                <h3 className="font-label text-label-md mb-3">
-                  Suitability Classification Legend
-                </h3>
-
-                <div className="flex flex-wrap gap-4">
-                  {LEGEND_ITEMS.map((item) => (
-                    <div key={item.label} className="flex items-center gap-2">
-                      <span
-                        className="w-3.5 h-3.5 rounded-sm"
-                        style={{ backgroundColor: item.color }}
-                      />
-
-                      <span className="text-body-sm">{item.label}</span>
-                    </div>
-                  ))}
-                </div>
-
-                <p className="text-label-sm text-light-on-surface-variant mt-3">
-                  Zoom and pan to explore the raster. The map overlay is
-                  generated from the GeoTIFF returned by the analysis API.
-                </p>
+                <h3 className="font-label text-label-md mb-1">Map guide</h3>
+                <p className="text-body-sm text-light-on-surface-variant">Colours show the assessment class assigned to each mapped grid unit. OpenStreetMap provides geographic context; no candidate sites or administrative boundaries are added.</p>
               </div>
             </section>
 
@@ -553,11 +540,11 @@ export default function SuitabilityMap() {
               <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 flex flex-col gap-gutter-md">
                 <header className="flex items-center justify-between gap-2">
                   <h2 className="font-headline text-title-md">
-                    Class Counts
+                    Distribution by class
                   </h2>
 
                   <span className="font-mono text-mono-sm text-light-on-surface-variant">
-                    {formatNumber(totalClassifiedCells)} total
+                    {formatNumber(totalClassifiedCells)} grid units
                   </span>
                 </header>
 
@@ -580,7 +567,7 @@ export default function SuitabilityMap() {
                               style={{ backgroundColor: item.color }}
                             />
 
-                            {item.label}
+                            <span>{item.label} <span className="text-light-on-surface-variant">({item.range})</span></span>
                           </span>
 
                           <span className="font-mono text-mono-sm tabular-nums">
@@ -598,9 +585,8 @@ export default function SuitabilityMap() {
                           />
                         </div>
 
-                        <p className="text-label-sm text-light-on-surface-variant text-right">
-                          {formatNumber(percentage, 1)}%
-                        </p>
+                        <p className="text-label-sm text-light-on-surface-variant">{item.meaning}</p>
+                        <p className="text-label-sm text-light-on-surface-variant text-right">{formatNumber(percentage, 1)}%</p>
                       </div>
                     )
                   })}
@@ -610,12 +596,10 @@ export default function SuitabilityMap() {
               {/* Analysis Details */}
               <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 flex flex-col gap-gutter-md">
                 <header className="flex items-center justify-between gap-2">
-                  <h2 className="font-headline text-title-md">
-                    Analysis Details
-                  </h2>
+                  <h2 className="font-headline text-title-md">Criteria and weighting</h2>
 
                   <span className="font-mono text-mono-sm text-light-primary">
-                    {activeProfile}
+                    {profileLabel}
                   </span>
                 </header>
 
@@ -647,7 +631,7 @@ export default function SuitabilityMap() {
 
                 <div className="pt-3 border-t border-light-outline-variant text-body-sm flex justify-between">
                   <span className="text-light-on-surface-variant">
-                    Total weight
+                    Combined weight
                   </span>
 
                   <strong className="font-mono">
@@ -724,35 +708,40 @@ export default function SuitabilityMap() {
             </aside>
           </div>
 
-          {/* Data Notes */}
           <section className="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg">
-            <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5">
-              <h2 className="font-headline text-title-md mb-2">
-                Data Coverage
-              </h2>
-
-              <p className="text-body-sm text-light-on-surface-variant">
-                The analysis contains {formatNumber(results.valid_cells)}
-                {' '}valid raster cells. A further{' '}
-                {formatNumber(results.missing_landuse_cells)}
-                {' '}cells have missing land-use information. These missing
-                cells should be considered when interpreting the results.
-              </p>
+            <article className={`bg-light-surface-container-lowest border rounded-md p-5 ${Number(results.missing_landuse_cells) > 0 ? 'border-status-warning' : 'border-light-outline-variant'}`}>
+              <div className="flex items-start gap-gutter-md">
+                <span className={`material-symbols-outlined ${Number(results.missing_landuse_cells) > 0 ? 'text-status-warning' : 'text-light-primary'}`} aria-hidden="true">{Number(results.missing_landuse_cells) > 0 ? 'warning' : 'check_circle'}</span>
+                <div>
+                  <h2 className="font-headline text-title-md mb-2">Land-use data coverage</h2>
+                  {Number(results.missing_landuse_cells) > 0 ? (
+                    <p className="text-body-sm text-light-on-surface-variant">The backend reports {formatNumber(results.missing_landuse_cells)} assessed grid units with missing land-use information. Missing land-use data is a coverage limitation; it does not mean those units are automatically unclassified, because the analysis may calculate scores from other available criteria.</p>
+                  ) : (
+                    <p className="text-body-sm text-light-on-surface-variant">The backend reports no assessed units with missing land-use information for this run.</p>
+                  )}
+                </div>
+              </div>
             </article>
 
-            <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5">
-              <h2 className="font-headline text-title-md mb-2">
-                Existing Disposal Site Exclusion
-              </h2>
-
-              <p className="text-body-sm text-light-on-surface-variant">
-                The existing disposal-site database currently contains no
-                recorded geometries. Therefore, no existing disposal-site
-                locations or surrounding buffers were excluded by that
-                database during this analysis. Verified site locations should
-                be added before relying on this exclusion.
-              </p>
+            <article className="bg-light-surface-container-lowest border border-status-warning rounded-md p-5">
+              <div className="flex items-start gap-gutter-md">
+                <span className="material-symbols-outlined text-status-warning" aria-hidden="true">warning</span>
+                <div>
+                  <h2 className="font-headline text-title-md mb-2">Existing disposal-site exclusion not verified</h2>
+                  <p className="text-body-sm text-light-on-surface-variant">This analysis response does not confirm whether verified existing disposal-site geometries were available and used to create the exclusion mask. Confirm the source records and mask before relying on any existing-site exclusion.</p>
+                </div>
+              </div>
             </article>
+          </section>
+
+          <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-6 lg:p-7">
+            <p className="text-label-md text-light-primary">DECISION SUPPORT</p>
+            <h2 className="font-headline text-headline-sm mt-1">Recommended next steps</h2>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg mt-5">
+              <article><h3 className="font-label text-label-lg">1. Review the screening pattern</h3><p className="text-body-sm text-light-on-surface-variant mt-2">Use the class distribution and map to identify broad areas that may warrant follow-up. This interface does not identify named candidate sites.</p></article>
+              <article><h3 className="font-label text-label-lg">2. Verify data and conditions</h3><p className="text-body-sm text-light-on-surface-variant mt-2">Check land-use coverage, confirm existing-site exclusions, and verify relevant conditions through current records and field visits.</p></article>
+              <article><h3 className="font-label text-label-lg">3. Complete formal assessment</h3><p className="text-body-sm text-light-on-surface-variant mt-2">A high score is not approval. Any proposed site still requires field verification, environmental assessment and the applicable planning and regulatory reviews.</p></article>
+            </div>
           </section>
 
           <div className="flex justify-end">

@@ -12,14 +12,14 @@ const PROFILE_CARDS = [
   {
     id: 'balanced',
     title: 'Balanced',
-    description: 'Equal emphasis across environmental separation and transport access.',
+    description: 'Balances environmental separation, access, population and land-use criteria.',
     summary: '30 · 25 · 15 · 15 · 15%',
     isSummaryMuted: false,
   },
   {
     id: 'environmental',
     title: 'Environmental',
-    description: 'Prioritizes distance from water bodies (35%) and residential areas (30%).',
+    description: 'Gives greater weight to distance from water bodies (35%) and residential areas (30%).',
     summary: '35 · 30 · 10 · 10 · 15%',
     isSummaryMuted: false,
   },
@@ -512,9 +512,7 @@ export default function SuitabilityAnalysis() {
             <aside className="lg:col-span-5 flex flex-col gap-gutter-lg">
               <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-6 flex flex-col gap-gutter-md">
                 <header className="flex items-center justify-between">
-                  <h2 className="font-headline text-headline-sm text-light-on-surface">
-                    Stage 1: Mandatory Exclusions
-                  </h2>
+                  <h2 className="font-headline text-headline-sm text-light-on-surface">Existing-site exclusions</h2>
 
                   <span
                     className="w-3 h-3 rounded-full bg-exclusion"
@@ -523,32 +521,20 @@ export default function SuitabilityAnalysis() {
                 </header>
 
                 <p className="text-body-sm text-light-on-surface-variant text-pretty">
-                  Existing disposal sites should be excluded from new-site
-                  recommendations using their locations and surrounding buffer
-                  zones. However, no existing disposal-site geometries are
-                  currently recorded in the database.
+                  The analysis applies the current exclusion mask. This page and the analysis response do not confirm whether verified disposal-site geometries were used to create that mask. Confirm the source records and mask before relying on any existing-site exclusion.
                 </p>
 
                 <div className="bg-light-surface-container-low rounded p-3.5 flex flex-col gap-gutter-sm">
                   <div className="flex items-center justify-between">
                     <span className="font-label text-label-md text-light-on-surface">
-                      Existing disposal sites
+                      Verified sites in this assessment
                     </span>
 
                     <span className="px-2 py-0.5 rounded-full bg-light-tertiary-container text-light-on-tertiary-container text-label-sm">
-                      No records found
+                      Not confirmed
                     </span>
                   </div>
 
-                  <div className="flex items-center justify-between">
-                    <span className="font-label text-label-md text-light-on-surface">
-                      Chinsenseta Site
-                    </span>
-
-                    <span className="px-2 py-0.5 rounded-full bg-light-surface-container-high text-light-on-surface-variant text-label-sm">
-                      Requires verification
-                    </span>
-                  </div>
                 </div>
               </article>
 
