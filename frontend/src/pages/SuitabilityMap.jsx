@@ -26,6 +26,19 @@ const DEFAULT_WEIGHTS = {
   landuse: 15,
 }
 
+const BASEMAPS = {
+  street: {
+    label: 'Street View',
+    url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+  },
+  satellite: {
+    label: 'Satellite View',
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    attribution: 'Tiles &copy; Esri — Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community',
+  },
+}
+
 const CLASS_COLORS = {
   'Very High': '#166534',
   High: '#65a30d',
@@ -249,6 +262,7 @@ function RasterOverlay({ rasterUrl, onStatusChange }) {
 
 function SuitabilityMapViewer({ rasterUrl, candidateAreas, showCandidates }) {
   const [rasterStatus, setRasterStatus] = useState('Preparing map...')
+  const [basemap, setBasemap] = useState('street')
 
   const isLoaded = rasterStatus === 'Raster displayed successfully.'
 
@@ -266,10 +280,7 @@ function SuitabilityMapViewer({ rasterUrl, candidateAreas, showCandidates }) {
         zoomControl
         className="w-full h-full z-0"
       >
-        <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        />
+        <TileLayer {...BASEMAPS[basemap]} />
 
         <RasterOverlay
           rasterUrl={rasterUrl}
@@ -285,6 +296,27 @@ function SuitabilityMapViewer({ rasterUrl, candidateAreas, showCandidates }) {
           />
         )}
       </MapContainer>
+
+      <div
+        role="group"
+        aria-label="Choose map view"
+        className="absolute left-3 top-[76px] z-[500] flex rounded-lg bg-white p-1 shadow-lg ring-1 ring-slate-900/10"
+      >
+        {Object.entries(BASEMAPS).map(([view, option]) => {
+          const isActive = basemap === view
+          return (
+            <button
+              key={view}
+              type="button"
+              aria-pressed={isActive}
+              onClick={() => setBasemap(view)}
+              className={`min-h-10 rounded-md px-3 text-label-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700 ${isActive ? 'bg-sky-800 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100'}`}
+            >
+              {option.label}
+            </button>
+          )
+        })}
+      </div>
 
       {!isLoaded && (
         <div className="absolute inset-0 z-[500] flex items-center justify-center pointer-events-none">
