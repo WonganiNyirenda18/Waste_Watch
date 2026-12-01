@@ -261,10 +261,12 @@ def extract_candidate_areas(
     weights=None,
     criterion_paths=None,
     boundary_dir=BOUNDARY_DIR,
+    minimum_area_ha=0,
 ):
     """Extract connected regions for each classified score and summarize criteria."""
     criterion_paths = criterion_paths or {}
     weights = weights or {}
+    minimum_area_ha = float(minimum_area_ha)
     classes, scores, eligible, raster_profile, criteria = _load_aligned_rasters(
         classification_path, suitability_path, exclusion_path, criterion_paths
     )
@@ -298,12 +300,14 @@ def extract_candidate_areas(
             "status": "success",
             "schema_version": 2,
             "features": [],
-            "summary": {"candidate_count": 0, "combined_area_ha": 0.0, "counts_by_class": {name: 0 for name, _ in SUITABILITY_CLASSES.values()}},
+            "summary": {"candidate_count": 0, "combined_area_ha": 0.0, "counts_by_class": {name: 0 for name, _ in SUITABILITY_CLASSES.values()}, "minimum_area_filter_ha": minimum_area_ha, "total_candidates_before_filtering": 0, "candidates_excluded_by_threshold": 0, "candidates_remaining": 0},
             "naming_status": "No classified areas were available for extraction.",
         }
 
     features = []
     combined_area_ha = 0.0
+    total_candidates_before_filtering = 0
+    candidates_excluded_by_threshold = 0
     boundary_layers, boundary_errors = _load_boundary_layers(boundary_dir)
 
     geometries_by_label = {}
@@ -329,6 +333,10 @@ def extract_candidate_areas(
 
         area_ha = geometry.area / 10000.0
         if area_ha <= 0:
+            continue
+        total_candidates_before_filtering += 1
+        if area_ha < minimum_area_ha:
+            candidates_excluded_by_threshold += 1
             continue
 
         cell_count = int(aggregated_cell_counts[label])
@@ -401,11 +409,14 @@ def extract_candidate_areas(
         "features": features,
         "summary": {
             "candidate_count": len(features),
+            "total_candidates_before_filtering": total_candidates_before_filtering,
+            "candidates_excluded_by_threshold": candidates_excluded_by_threshold,
+            "candidates_remaining": len(features),
             "combined_area_ha": round(combined_area_ha, 3),
             "connectivity": 8,
             "included_classes": list(SUITABILITY_CLASSES.values()),
             "counts_by_class": counts_by_class,
-            "minimum_area_filter_ha": None,
+            "minimum_area_filter_ha": minimum_area_ha,
         },
         "naming_status": naming_status,
         "naming_errors": boundary_errors,

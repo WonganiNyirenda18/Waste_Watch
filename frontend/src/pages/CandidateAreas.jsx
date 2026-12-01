@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import AppSidebar from '../components/AppSidebar'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import CandidateDetails from '../components/CandidateDetails'
 
@@ -90,18 +91,7 @@ export default function CandidateAreas() {
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-light-surface text-light-on-surface font-body antialiased">
-      <aside className="w-full lg:w-64 shrink-0 bg-light-surface-container-low border-b lg:border-b-0 lg:border-r border-light-outline-variant p-6">
-        <div className="flex items-center gap-gutter-md mb-8">
-          <div className="w-10 h-10 rounded bg-light-primary text-light-on-primary flex items-center justify-center"><span className="material-symbols-outlined">recycling</span></div>
-          <div><p className="font-headline text-title-md">WasteWatch GIS</p><p className="text-body-sm text-light-on-surface-variant">Lilongwe City Council</p></div>
-        </div>
-        <nav aria-label="Primary navigation" className="flex flex-col gap-2">
-          <Link to="/" className="px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container">Overview</Link>
-          <Link to="/suitability-analysis" className="px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container">Locate a Site</Link>
-          <Link to="/suitability-map" className="px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container">Map Explorer</Link>
-          <span aria-current="page" className="px-3 py-2.5 rounded bg-light-secondary-container text-light-on-secondary-container font-label">Candidate Areas</span>
-        </nav>
-      </aside>
+      <AppSidebar />
 
       <div className="flex-1 min-w-0">
         <header className="bg-light-surface-container-lowest border-b border-light-outline-variant px-6 py-4 flex flex-wrap items-center justify-between gap-3">
@@ -121,6 +111,7 @@ export default function CandidateAreas() {
                   <div className="text-right"><p className="font-headline text-headline-sm tabular-nums">{categoryFeatures.length}</p><p className="text-label-sm text-light-on-surface-variant">matching areas</p></div>
                 </div>
                 <p className="mt-3 text-label-sm text-light-on-surface-variant">Assessment run: <span className="font-mono break-all">{runId}</span></p>
+                <p className="mt-2 text-label-sm text-light-on-surface-variant">Minimum Candidate Area: {format(results.candidate_areas?.summary?.minimum_area_filter_ha ?? results.minimum_candidate_area_ha ?? 0)} ha · {format(results.candidate_areas?.summary?.candidates_remaining ?? results.candidate_areas?.summary?.candidate_count ?? 0)} remaining of {format(results.candidate_areas?.summary?.total_candidates_before_filtering ?? results.candidate_areas?.summary?.candidate_count ?? 0)} before filtering · {format(results.candidate_areas?.summary?.candidates_excluded_by_threshold ?? 0)} excluded. This is a screening filter, not an official legal or environmental requirement.</p>
                 <p className="mt-2 text-label-sm text-light-on-surface-variant">Administrative names come from the Malawi COD-AB boundary dataset. A name indicates boundary overlap, not a parcel identity. These screening areas are not approved disposal sites.</p>
               </section>
 

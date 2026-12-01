@@ -3,6 +3,7 @@ from flask import Flask, jsonify, request, send_from_directory, url_for
 from flask_cors import CORS
 from datetime import datetime, timezone
 import json
+import math
 import os
 import re
 import tempfile
@@ -205,6 +206,10 @@ def run_suitability_analysis():
 
         profile = profile.lower().strip()
 
+        minimum_area_ha = data.get("minimum_area_ha", 0)
+        if isinstance(minimum_area_ha, bool) or not isinstance(minimum_area_ha, (int, float)) or not math.isfinite(minimum_area_ha) or minimum_area_ha < 0:
+            return jsonify({"status": "error", "message": "Minimum candidate area must be a finite non-negative number of hectares."}), 400
+
         analysis_run_id = str(uuid.uuid4())
 
         # Custom weighting analysis
@@ -252,6 +257,7 @@ def run_suitability_analysis():
                 run_id=analysis_run_id,
                 weights=result["weights"],
                 criterion_paths=RASTERS,
+                minimum_area_ha=minimum_area_ha,
             )
         except Exception as candidate_error:
             app.logger.exception("Suitability completed but candidate extraction failed.")
@@ -284,6 +290,7 @@ def run_suitability_analysis():
             "message": "Suitability analysis completed successfully.",
             "results": {
                 "analysis_run_id": analysis_run_id,
+                "minimum_candidate_area_ha": minimum_area_ha,
                 "profile": result["profile"],
                 "weights": result["weights"],
                 "valid_cells": result["valid_cells"],

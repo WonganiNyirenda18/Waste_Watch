@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import AppSidebar from '../components/AppSidebar'
 import { Link } from 'react-router-dom'
 
 const API_BASE_URL = 'http://127.0.0.1:5000'
@@ -79,34 +80,7 @@ export default function OverviewDashboard() {
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-light-surface text-light-on-surface font-body">
-      <aside className="w-full lg:w-64 shrink-0 bg-light-surface-container-low border-b lg:border-b-0 lg:border-r border-light-outline-variant flex flex-col justify-between">
-        <div className="p-6 flex flex-col gap-gutter-lg">
-          <div className="flex items-center gap-gutter-md">
-            <div className="w-10 h-10 rounded bg-light-primary text-light-on-primary flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined text-[22px]" aria-hidden="true">recycling</span>
-            </div>
-            <div>
-              <p className="font-headline text-title-md text-light-on-surface">WasteWatch GIS</p>
-              <p className="text-body-sm text-light-on-surface-variant">Lilongwe City Council</p>
-            </div>
-          </div>
-
-          <nav aria-label="Primary navigation" className="flex flex-col gap-gutter-xs">
-            <Link to="/" aria-current="page" className="flex items-center gap-gutter-md px-3 py-2.5 rounded bg-light-secondary-container text-light-on-secondary-container font-label text-label-lg">
-              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">dashboard</span><span>Overview</span>
-            </Link>
-            <Link to="/suitability-analysis" className="flex items-center gap-gutter-md px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg">
-              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">tune</span><span>Suitability Analysis</span>
-            </Link>
-            <Link to="/suitability-map" className="flex items-center gap-gutter-md px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg">
-              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">map</span><span>Map Explorer</span>
-            </Link>
-            <Link to="/candidate-areas" className="flex items-center gap-gutter-md px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg">
-              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">location_searching</span><span>Candidate Areas</span>
-            </Link>
-          </nav>
-        </div>
-      </aside>
+      <AppSidebar />
 
       <div className="flex-1 flex flex-col min-w-0">
         <header className="bg-light-surface-container-lowest border-b border-light-outline-variant px-6 py-4 flex flex-wrap items-center justify-between gap-gutter-md">

@@ -1,4 +1,5 @@
 
+import AppSidebar from '../components/AppSidebar'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
@@ -74,6 +75,7 @@ export default function SuitabilityAnalysis() {
   const [error, setError] = useState('')
   const [activeProfile, setActiveProfile] = useState('environmental')
   const [weights, setWeights] = useState(PROFILES.environmental)
+  const [minimumCandidateAreaHa, setMinimumCandidateAreaHa] = useState('0')
 
   const total =
     weights.water +
@@ -153,7 +155,11 @@ export default function SuitabilityAnalysis() {
 
   // Send the selected profile and weights to the Flask GIS backend.
   async function handleRunClick() {
-    if (!isTotalValid || loading) {
+    const minimumArea = Number(minimumCandidateAreaHa)
+    if (!isTotalValid || loading || minimumCandidateAreaHa === '' || !Number.isFinite(minimumArea) || minimumArea < 0) {
+      if (minimumCandidateAreaHa === '' || !Number.isFinite(minimumArea) || minimumArea < 0) {
+        setError('Minimum Candidate Area must be a non-negative number of hectares.')
+      }
       return
     }
 
@@ -170,6 +176,7 @@ export default function SuitabilityAnalysis() {
           : {
               profile: activeProfile,
             }
+      const analysisPayload = { ...payload, minimum_area_ha: minimumArea }
 
       const response = await fetch(
         'http://127.0.0.1:5000/api/analysis/run',
@@ -178,7 +185,7 @@ export default function SuitabilityAnalysis() {
           headers: {
             'Content-Type': 'application/json',
           },
-          body: JSON.stringify(payload),
+          body: JSON.stringify(analysisPayload),
         },
       )
 
@@ -212,65 +219,7 @@ export default function SuitabilityAnalysis() {
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-light-surface text-light-on-surface font-body antialiased">
       {/* Persistent Sidebar */}
-      <aside className="w-full lg:w-64 shrink-0 bg-light-surface-container-low border-b lg:border-b-0 lg:border-r border-light-outline-variant flex flex-col justify-between">
-        <div className="p-6 flex flex-col gap-gutter-lg">
-          <div className="flex items-center gap-gutter-md">
-            <div className="w-10 h-10 rounded bg-light-primary text-light-on-primary flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
-                recycling
-              </span>
-            </div>
-
-            <div>
-              <p className="font-headline text-title-md text-light-on-surface">
-                WasteWatch GIS
-              </p>
-              <p className="text-body-sm text-light-on-surface-variant">
-                Lilongwe City Council
-              </p>
-            </div>
-          </div>
-
-          <nav aria-label="Primary navigation" className="flex flex-col gap-gutter-xs">
-            <Link
-              to="/"
-              className="flex items-center gap-gutter-md px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change"
-            >
-              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                dashboard
-              </span>
-              <span>Overview</span>
-            </Link>
-
-            <Link
-              to="/suitability-analysis"
-              aria-current="page"
-              className="flex items-center gap-gutter-md px-3 py-2.5 rounded bg-light-secondary-container text-light-on-secondary-container font-label text-label-lg transition-colors duration-state-change ease-state-change"
-            >
-              <span
-                className="material-symbols-outlined text-[20px]"
-                style={{ fontVariationSettings: "'FILL' 1" }}
-                aria-hidden="true"
-              >
-                tune
-              </span>
-              <span>Locate a Site</span>
-            </Link>
-
-            <Link
-              to="/suitability-map"
-              className="flex items-center gap-gutter-md px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change"
-            >
-              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                map
-              </span>
-              <span>Map Explorer</span>
-            </Link>
-
-            <div className="pt-3 mt-2 border-t border-light-outline-variant flex flex-col gap-gutter-xs" />
-          </nav>
-        </div>
-      </aside>
+      <AppSidebar />
 
       {/* Main Workspace */}
       <div className="flex-1 flex flex-col min-w-0">
@@ -405,6 +354,11 @@ export default function SuitabilityAnalysis() {
           </section>
 
           {/* Two-Column Weighting Controls & Run Summary */}
+          <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-6 flex flex-col gap-2">
+            <label htmlFor="minimum-candidate-area" className="font-label text-label-lg text-light-on-surface">Minimum Candidate Area (ha)</label>
+            <input id="minimum-candidate-area" type="number" min="0" step="any" value={minimumCandidateAreaHa} onChange={(event) => setMinimumCandidateAreaHa(event.target.value)} aria-invalid={minimumCandidateAreaHa !== '' && (!Number.isFinite(Number(minimumCandidateAreaHa)) || Number(minimumCandidateAreaHa) < 0)} className="w-full max-w-xs rounded border border-light-outline-variant px-3 py-2 text-body-md" />
+            <p className="text-body-sm text-light-on-surface-variant">0 ha applies no minimum-area filtering. This is a screening filter that can be changed for each assessment, not an official legal or environmental requirement.</p>
+          </section>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
             {/* Left: Five Criteria Sliders */}
             <section className="lg:col-span-7 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-6 flex flex-col gap-gutter-lg">

@@ -1,4 +1,5 @@
 
+import AppSidebar from '../components/AppSidebar'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import {
@@ -496,34 +497,7 @@ export default function SuitabilityMap() {
   if (!hasResults) {
     return (
       <div className="min-h-screen flex flex-col lg:flex-row bg-light-surface text-light-on-surface font-body antialiased">
-        <aside className="w-full lg:w-64 shrink-0 bg-light-surface-container-low border-b lg:border-b-0 lg:border-r border-light-outline-variant p-6">
-          <div className="flex items-center gap-gutter-md mb-8">
-            <div className="w-10 h-10 rounded bg-light-primary text-light-on-primary flex items-center justify-center">
-              <span className="material-symbols-outlined">recycling</span>
-            </div>
-
-            <div>
-              <p className="font-headline text-title-md">WasteWatch GIS</p>
-              <p className="text-body-sm text-light-on-surface-variant">
-                Lilongwe City Council
-              </p>
-            </div>
-          </div>
-
-          <Link to="/" className="block py-2 text-light-on-surface-variant">
-            Overview
-          </Link>
-
-          <Link
-            to="/suitability-analysis"
-            className="block py-2 text-light-on-surface-variant"
-          >
-            Locate a Site
-          </Link>
-          <Link to="/suitability-map" aria-current="page" className="block py-2 text-light-on-surface-variant">
-            Map Explorer
-          </Link>
-        </aside>
+        <AppSidebar />
 
         <main className="flex-1 p-6 lg:p-10 flex items-center justify-center">
           <section className="max-w-lg w-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-8 text-center">
@@ -559,65 +533,7 @@ export default function SuitabilityMap() {
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-light-surface text-light-on-surface font-body antialiased">
       {/* Sidebar */}
-      <aside className="w-full lg:w-64 shrink-0 bg-light-surface-container-low border-b lg:border-b-0 lg:border-r border-light-outline-variant flex flex-col justify-between">
-        <div className="p-6 flex flex-col gap-gutter-lg">
-          <div className="flex items-center gap-gutter-md">
-            <div className="w-10 h-10 rounded bg-light-primary text-light-on-primary flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined text-[22px]">
-                recycling
-              </span>
-            </div>
-
-            <div>
-              <p className="font-headline text-title-md text-light-on-surface">
-                WasteWatch GIS
-              </p>
-              <p className="text-body-sm text-light-on-surface-variant">
-                Lilongwe City Council
-              </p>
-            </div>
-          </div>
-
-          <nav
-            aria-label="Primary navigation"
-            className="flex flex-col gap-gutter-xs"
-          >
-            <Link
-              to="/"
-              className="flex items-center gap-gutter-md px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-lg"
-            >
-              <span className="material-symbols-outlined text-[20px]">
-                dashboard
-              </span>
-              Overview
-            </Link>
-
-            <Link
-              to="/suitability-analysis"
-              className="flex items-center gap-gutter-md px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-lg"
-            >
-              <span className="material-symbols-outlined text-[20px]">
-                tune
-              </span>
-                    Locate a Site
-            </Link>
-
-            <Link
-              to="/suitability-map"
-              aria-current="page"
-              className="flex items-center gap-gutter-md px-3 py-2.5 rounded bg-light-secondary-container text-light-on-secondary-container font-label text-label-lg"
-            >
-              <span
-                className="material-symbols-outlined text-[20px]"
-                style={{ fontVariationSettings: "'FILL' 1" }}
-              >
-                map
-              </span>
-              Map Explorer
-            </Link>
-          </nav>
-        </div>
-      </aside>
+      <AppSidebar />
 
       {/* Main Workspace */}
       <div className="flex-1 flex flex-col min-w-0">
@@ -643,363 +559,175 @@ export default function SuitabilityMap() {
           </Link>
         </header>
 
-        <main className="flex-1 p-6 lg:p-8 flex flex-col gap-gutter-lg max-w-7xl w-full mx-auto">
-          <section aria-label="Assessment overview" className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-6 lg:p-7">
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-gutter-lg items-center">
-              <div className="md:col-span-4">
-                <p className="text-label-md text-light-primary">OVERALL SUITABILITY ASSESSMENT</p>
-                <p className="font-headline text-display-lg text-light-primary tabular-nums mt-2">{formatNumber(statistics.mean_score, 2)}<span className="text-headline-sm text-light-on-surface-variant font-body"> / 100</span></p>
-                <p className="text-body-sm text-light-on-surface-variant mt-2">Mean score across the assessed study area.</p>
+        <main className="flex-1 px-4 py-5 sm:px-6 lg:px-8 flex flex-col gap-6 max-w-7xl w-full mx-auto">
+          {/* A short, decision-ready summary */}
+          <section aria-label="Assessment overview" className="rounded-xl bg-white px-5 py-4 shadow-sm ring-1 ring-slate-200">
+            <div className="flex flex-wrap items-start justify-between gap-5">
+              <div className="min-w-0">
+                <p className="text-label-sm font-semibold uppercase tracking-wide text-emerald-800">Suitability assessment ? Lilongwe City</p>
+                <h1 className="mt-1 font-headline text-title-lg text-slate-900">Results at a glance</h1>
+                <p className="mt-2 max-w-3xl text-body-sm leading-6 text-slate-600">Higher scores mean an area performed more favourably against the selected criteria. These results are an early screening guide and do not approve a disposal site.</p>
               </div>
-              <div className="md:col-span-8 md:border-l md:border-light-outline-variant md:pl-7">
-                <h2 className="font-headline text-headline-sm">How to read this assessment</h2>
-                <p className="text-body-md text-light-on-surface-variant mt-2">The score summarises how the study area performed against the selected criteria and weights. Higher scores indicate more favourable results within this screening model. They are an early planning signal, not a site recommendation or approval.</p>
-                <div className="flex flex-wrap gap-2 mt-4">
-                  <span className="px-3 py-1.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-md">{profileLabel} profile</span>
-                  <span className="px-3 py-1.5 rounded-full bg-light-surface-container text-light-on-surface-variant font-label text-label-md">{formatNumber(results.valid_cells)} analysis grid units assessed</span>
-                </div>
-              </div>
+              <Link to="/suitability-analysis" className="inline-flex shrink-0 items-center gap-2 rounded-md bg-emerald-800 px-4 py-2.5 font-label text-label-md text-white hover:bg-emerald-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">tune</span>Adjust assessment
+              </Link>
+            </div>
+            <dl className="mt-5 grid grid-cols-1 gap-4 border-t border-slate-200 pt-4 sm:grid-cols-3">
+              <div><dt className="text-label-sm text-slate-500">Assessment profile</dt><dd className="mt-1 font-label text-label-lg text-slate-900">{profileLabel}</dd></div>
+              <div><dt className="text-label-sm text-slate-500">Average suitability score</dt><dd className="mt-1 font-headline text-headline-sm tabular-nums text-emerald-900">{formatNumber(statistics.mean_score, 2)} <span className="font-body text-body-sm text-slate-500">/ 100</span></dd></div>
+              <div><dt className="text-label-sm text-slate-500">Grid units assessed</dt><dd className="mt-1 font-headline text-headline-sm tabular-nums text-slate-900">{formatNumber(results.valid_cells)}</dd></div>
+            </dl>
+          </section>
+
+          {/* Keep important data limitations visible without letting them dominate. */}
+          <section aria-label="Important data limitations" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-amber-950">
+              <span className="material-symbols-outlined mt-0.5 text-amber-700" aria-hidden="true">warning</span>
+              <p className="text-body-sm"><strong>Land-use coverage:</strong> {formatNumber(results.missing_landuse_cells, 0)} assessed grid units have missing land-use information.</p>
+            </div>
+            <div className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-amber-950">
+              <span className="material-symbols-outlined mt-0.5 text-amber-700" aria-hidden="true">warning</span>
+              <p className="text-body-sm"><strong>Existing-site check:</strong> {formatNumber(results.exclusion_mask_excluded_cells, 0)} grid units were excluded. The current exclusion mask is unverified and reports zero exclusions.</p>
             </div>
           </section>
 
-          {/* Map and Inspector */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
-            <section
-              aria-label="Lilongwe City suitability map"
-              className="lg:col-span-8 bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden flex flex-col"
-            >
-              <div className="px-4 py-3 bg-light-surface-container-low border-b border-light-outline-variant flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 className="font-headline text-title-md">
-                    Lilongwe City Study Area
-                  </h2>
-
-                  <p className="text-body-sm text-light-on-surface-variant">
-                    Suitability screening overlay over the selected street or satellite basemap
-                  </p>
-                </div>
-
-                <label className="inline-flex items-center gap-2 text-label-md text-light-on-surface cursor-pointer">
-                  <input type="checkbox" checked={showCandidates} onChange={(event) => setShowCandidates(event.target.checked)} disabled={!candidateCollection?.features?.length} className="accent-sky-700" />
-                  Candidate areas
-                </label>
-              </div>
-
-              <SuitabilityMapViewer rasterUrl={rasterUrl} candidateAreas={candidateCollection} showCandidates={showCandidates} focusCandidateId={focusCandidateId} />
-
-              {/* Legend */}
-              <div className="p-4 border-t border-light-outline-variant">
-                <h3 className="font-label text-label-md mb-1">Map guide</h3>
-                <div className="flex flex-wrap gap-4 mt-3 text-body-sm">
-                  <span className="inline-flex items-center gap-2"><span className="w-3.5 h-3.5 rounded-sm" style={{ backgroundColor: CLASS_COLORS['Very High'] }} />Very High (80–100)</span>
-                  <span className="inline-flex items-center gap-2"><span className="w-3.5 h-3.5 rounded-sm" style={{ backgroundColor: CLASS_COLORS.High }} />High (60–79)</span>
-                  <span className="inline-flex items-center gap-2"><span className="w-3.5 h-3.5 rounded-sm" style={{ backgroundColor: CLASS_COLORS.Moderate }} />Moderate (40–59)</span>
-                  <span className="inline-flex items-center gap-2"><span className="w-3.5 h-3.5 rounded-sm" style={{ backgroundColor: CLASS_COLORS.Low }} />Low (20–39)</span>
-                  <span className="inline-flex items-center gap-2"><span className="w-3.5 h-3.5 rounded-sm" style={{ backgroundColor: CLASS_COLORS['Very Low'] }} />Very Low (below 20)</span>
-                  <span className="inline-flex items-center gap-2"><span className="w-3.5 h-3.5 border-2 border-slate-900 bg-sky-300/50" />Candidate boundary</span>
-                </div>
-                <p className="text-body-sm text-light-on-surface-variant mt-3">Raster colours show model classes. Outlines show connected polygons by class; High and Very High areas are the strongest preliminary screening candidates. These areas need field verification and environmental assessment and are not approved sites.</p>
-              </div>
-            </section>
-
-            {/* Right Inspector */}
-            <aside className="lg:col-span-4 flex flex-col gap-gutter-lg">
-              <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 flex flex-col gap-gutter-sm">
-                <h2 className="font-headline text-title-md">Candidate area summary</h2>
-                {candidateSummary ? (
-                  <>
-                    <p className="font-headline text-headline-sm text-light-primary tabular-nums">
-                      {formatNumber(candidateSummary.candidate_count)} areas · {formatNumber(candidateSummary.combined_area_ha, 2)} ha combined
-                    </p>
-                    <p className="text-body-sm text-light-on-surface-variant">Separate connected polygons from the classification raster, grouped by the five suitability classes. No minimum area filter was applied.</p>
-                    <p className="text-label-sm text-light-on-surface-variant">{candidateResult.naming_status}</p>
-                    {candidateResult.geographic_data_source_url && (
-                      <a className="text-label-sm text-light-primary underline" href={candidateResult.geographic_data_source_url} target="_blank" rel="noreferrer">Boundary source: OCHA / HDX COD-AB</a>
-                    )}
-                  </>
-                ) : candidateResult?.status === 'failed' ? (
-                  <p role="status" className="text-body-sm text-status-warning">{candidateResult.message || 'Candidate extraction failed for this assessment. Suitability results remain available.'}</p>
-                ) : (
-                  <p className="text-body-sm text-light-on-surface-variant">Candidate extraction was not included in this saved assessment. Run the analysis again to generate candidate areas.</p>
-                )}
-                <p className="text-label-sm text-light-on-surface-variant pt-2 border-t border-light-outline-variant">These are preliminary screening areas, not verified or approved disposal sites.</p>
-              </article>
-
-              {/* Class Counts */}
-              <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 flex flex-col gap-gutter-md">
-                <header className="flex items-center justify-between gap-2">
-                  <h2 className="font-headline text-title-md">
-                    Distribution by class
-                  </h2>
-
-                  <span className="font-mono text-mono-sm text-light-on-surface-variant">
-                    {formatNumber(totalClassifiedCells)} grid units
-                  </span>
-                </header>
-
-                <div className="flex flex-col gap-3 text-body-sm">
-                  {classCounts.map((item) => {
-                    const percentage =
-                      totalClassifiedCells > 0
-                        ? (item.count / totalClassifiedCells) * 100
-                        : 0
-
-                    return (
-                      <div
-                        key={item.label}
-                        className="flex flex-col gap-1.5"
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className="flex items-center gap-2">
-                            <span
-                              className="w-2.5 h-2.5 rounded-sm"
-                              style={{ backgroundColor: item.color }}
-                            />
-
-                            <span>{item.label} <span className="text-light-on-surface-variant">({item.range})</span></span>
-                          </span>
-
-                          <span className="font-mono text-mono-sm tabular-nums">
-                            {formatNumber(item.count)}
-                          </span>
-                        </div>
-
-                        <div className="w-full h-2 rounded-full bg-light-surface-container-high overflow-hidden">
-                          <div
-                            className="h-full rounded-full"
-                            style={{
-                              width: `${percentage}%`,
-                              backgroundColor: item.color,
-                            }}
-                          />
-                        </div>
-
-                        <p className="text-label-sm text-light-on-surface-variant">{item.meaning}</p>
-                        <p className="text-label-sm text-light-on-surface-variant text-right">{formatNumber(percentage, 1)}%</p>
-                      </div>
-                    )
-                  })}
-                </div>
-              </article>
-
-              {/* Analysis Details */}
-              <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 flex flex-col gap-gutter-md">
-                <header className="flex items-center justify-between gap-2">
-                  <h2 className="font-headline text-title-md">Criteria and weighting</h2>
-
-                  <span className="font-mono text-mono-sm text-light-primary">
-                    {profileLabel}
-                  </span>
-                </header>
-
-                <div className="flex flex-col gap-3">
-                  {weightEntries.map(([key, label]) => (
-                    <div key={key} className="flex flex-col gap-1">
-                      <div className="flex items-center justify-between text-body-sm">
-                        <span>{label}</span>
-
-                        <span className="font-mono tabular-nums">
-                          {formatNumber(weights[key])}%
-                        </span>
-                      </div>
-
-                      <div className="w-full h-2 rounded-full bg-light-surface-container-high overflow-hidden">
-                        <div
-                          className="h-full rounded-full bg-light-primary"
-                          style={{
-                            width: `${Math.max(
-                              0,
-                              Math.min(100, Number(weights[key] || 0)),
-                            )}%`,
-                          }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="pt-3 border-t border-light-outline-variant text-body-sm flex justify-between">
-                  <span className="text-light-on-surface-variant">
-                    Combined weight
-                  </span>
-
-                  <strong className="font-mono">
-                    {formatNumber(
-                      Object.values(weights).reduce(
-                        (sum, value) => sum + Number(value || 0),
-                        0,
-                      ),
-                    )}
-                    %
-                  </strong>
-                </div>
-              </article>
-
-              {/* GeoTIFF Downloads */}
-              <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 flex flex-col gap-gutter-md">
-                <header>
-                  <h2 className="font-headline text-title-md">
-                    GeoTIFF Raster Outputs
-                  </h2>
-
-                  <p className="text-body-sm text-light-on-surface-variant mt-1">
-                    Download the generated spatial analysis files.
-                  </p>
-                </header>
-
-                <div className="flex flex-col gap-gutter-sm">
-                  {rasterOutputs.map((raster) => {
-                    const downloadUrl = outputs[raster.key]
-
-                    return (
-                      <div
-                        key={raster.key}
-                        className="flex flex-col gap-2 p-3 rounded bg-light-surface-container-low"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <div>
-                            <p className="font-label text-label-md">
-                              {raster.label}
-                            </p>
-
-                            <p className="text-label-sm text-light-on-surface-variant">
-                              {raster.description}
-                            </p>
-                          </div>
-
-                          <span className="font-mono text-mono-sm">
-                            {raster.tag}
-                          </span>
-                        </div>
-
-                        {downloadUrl ? (
-                          <a
-                            href={downloadUrl}
-                            download
-                            className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded bg-light-secondary-container text-light-on-secondary-container font-label text-label-md hover:bg-light-surface-variant"
-                          >
-                            <span className="material-symbols-outlined text-[18px]">
-                              download
-                            </span>
-
-                            Download GeoTIFF
-                          </a>
-                        ) : (
-                          <p className="text-label-sm text-light-on-surface-variant">
-                            Output unavailable
-                          </p>
-                        )}
-                      </div>
-                    )
-                  })}
-                </div>
-              </article>
-            </aside>
-          </div>
-
-          <section aria-labelledby="candidate-summary-title" className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 lg:p-6">
-            <div className="flex flex-wrap items-start justify-between gap-3">
+          {/* The map is the main workspace. */}
+          <section aria-label="Lilongwe City suitability map" className="overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
+            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5">
               <div>
-                <p className="text-label-md text-light-primary">GEOGRAPHIC AREAS</p>
-                <h2 id="candidate-summary-title" className="font-headline text-headline-sm mt-1">Candidate areas by suitability class</h2>
-                <p className="text-body-sm text-light-on-surface-variant mt-2">Each entry is a connected polygon from this assessment run, named only where it overlaps a documented Malawi COD-AB administrative unit. A boundary name is not an exact parcel address. All classes are shown for comparison; High and Very High are the strongest preliminary screening candidates.</p>
+                <h2 className="font-headline text-title-md text-slate-900">Explore the suitability map</h2>
+                <p className="mt-1 text-body-sm text-slate-600">Use the map to compare screening results across Lilongwe City.</p>
               </div>
-              {candidateResult?.geographic_data_source_url && <a className="text-label-sm text-light-primary underline" href={candidateResult.geographic_data_source_url} target="_blank" rel="noreferrer">Boundary data source</a>}
+              <label className="inline-flex min-h-10 items-center gap-2 rounded-md px-2 text-label-md text-slate-800 cursor-pointer">
+                <input type="checkbox" checked={showCandidates} onChange={(event) => setShowCandidates(event.target.checked)} disabled={!candidateCollection?.features?.length} className="h-4 w-4 accent-emerald-800" />
+                Show potential area outlines
+              </label>
             </div>
-            {candidateResult?.schema_version === 2 && candidateCollection?.features?.length ? (
-              <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 mt-5">
+            <SuitabilityMapViewer rasterUrl={rasterUrl} candidateAreas={candidateCollection} showCandidates={showCandidates} focusCandidateId={focusCandidateId} />
+            <div className="border-t border-slate-200 px-4 py-4 sm:px-5">
+              <h3 className="font-label text-label-md text-slate-900">Map key</h3>
+              <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-body-sm text-slate-700">
+                {LEGEND_ITEMS.map((item) => <span key={item.label} className="inline-flex items-center gap-2"><span className="h-3.5 w-3.5 rounded-sm" style={{ backgroundColor: item.color }} />{item.label}</span>)}
+                <span className="inline-flex items-center gap-2"><span className="h-3.5 w-3.5 rounded-sm border-2 border-slate-900 bg-sky-300/50" />Potential area boundary</span>
+              </div>
+              <p className="mt-3 text-body-sm leading-5 text-slate-600">High and Very High areas may be worth investigating further. They are preliminary screening results, not approved disposal sites.</p>
+            </div>
+          </section>
+
+          {/* The five groups keep stronger preliminary results first while retaining all classes. */}
+          <section aria-labelledby="potential-areas-title" className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <p className="text-label-sm font-semibold uppercase tracking-wide text-emerald-800">Follow-up screening</p>
+                <h2 id="potential-areas-title" className="mt-1 font-headline text-headline-sm text-slate-900">Potential areas to investigate</h2>
+                <p className="mt-1 max-w-3xl text-body-sm text-slate-600">Names refer to administrative boundary overlaps, not exact parcels. Review these areas in the field before any planning decision.</p>
+              </div>
+              {candidateSummary && <p className="text-label-sm tabular-nums text-slate-600">{formatNumber(candidateSummary.candidate_count)} areas ? {formatNumber(candidateSummary.combined_area_ha, 2)} ha combined</p>}
+            </div>
+            {candidateResult?.status === 'success' && candidateCollection?.features?.length ? (
+              <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-2">
                 {LEGEND_ITEMS.map((category) => {
                   const entries = candidateCollection.features
                     .filter((feature) => feature.properties?.suitability_class === category.label)
                     .sort((left, right) => Number(right.properties?.mean_suitability_score || 0) - Number(left.properties?.mean_suitability_score || 0))
-                  const shownEntries = entries.slice(0, 3)
                   const listUrl = `/candidate-areas?run_id=${encodeURIComponent(results.analysis_run_id)}&category=${encodeURIComponent(category.label)}`
+                  const isPriority = category.label === 'Very High' || category.label === 'High'
                   return (
-                    <article key={category.label} className="rounded-md border border-light-outline-variant p-4">
+                    <article key={category.label} className={`rounded-lg p-4 ${isPriority ? 'border border-emerald-200 bg-emerald-50/60' : 'border border-slate-200 bg-slate-50/60'}`}>
                       <header className="flex items-center justify-between gap-3">
-                        <h3 className="inline-flex items-center gap-2 font-headline text-title-md"><span className="w-3 h-3 rounded-sm" style={{ backgroundColor: category.color }} />{category.label}</h3>
-                        <span className="text-label-sm text-light-on-surface-variant">{entries.length} polygons</span>
+                        <h3 className="inline-flex items-center gap-2 font-label text-label-lg text-slate-900"><span className="h-3 w-3 rounded-sm" style={{ backgroundColor: category.color }} />{category.label}{isPriority && <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-label-sm text-emerald-900">Review first</span>}</h3>
+                        <span className="text-label-sm tabular-nums text-slate-600">{entries.length} areas</span>
                       </header>
-                      {shownEntries.length ? (
-                        <ul className="mt-3 divide-y divide-light-outline-variant">
-                          {shownEntries.map((feature) => {
-                            const properties = feature.properties || {}
-                            const mapUrl = `/suitability-map?run_id=${encodeURIComponent(results.analysis_run_id)}&candidate_id=${encodeURIComponent(properties.candidate_id)}`
-                            return (
-                              <li key={properties.candidate_id} className="py-3 first:pt-0 last:pb-0">
-                                <div className="flex flex-wrap items-start justify-between gap-2">
-                                  <div className="min-w-0"><p className="font-label text-label-md">{properties.geographic_name || 'Administrative name unavailable'}</p><p className="text-label-sm text-light-on-surface-variant">{properties.candidate_id}{properties.geographic_name_type ? ` · ${properties.geographic_name_type}` : ''}</p></div>
-                                  <div className="text-right text-body-sm tabular-nums"><p>Score {formatNumber(properties.mean_suitability_score, 2)} / 100</p><p className="text-light-on-surface-variant">{formatNumber(properties.area_ha, 2)} ha</p></div>
-                                </div>
-                                <Link to={mapUrl} className="inline-flex mt-2 text-label-sm text-light-primary underline">Locate on map</Link>
-                              </li>
-                            )
-                          })}
-                        </ul>
-                      ) : (
-                        <p className="text-body-sm text-light-on-surface-variant mt-3">No polygons were extracted in this class for this run.</p>
-                      )}
-                      {entries.length > 3 && <Link to={listUrl} className="inline-flex mt-3 text-label-md text-light-primary underline">View all {entries.length} areas</Link>}
+                      {entries.length ? <ul className="mt-3 divide-y divide-slate-200">
+                        {entries.slice(0, 3).map((feature) => {
+                          const properties = feature.properties || {}
+                          const mapUrl = `/suitability-map?run_id=${encodeURIComponent(results.analysis_run_id)}&candidate_id=${encodeURIComponent(properties.candidate_id)}`
+                          return <li key={properties.candidate_id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                            <div className="min-w-0"><p className="truncate font-label text-label-md text-slate-900">{properties.geographic_name || 'Name unavailable'}</p><p className="text-label-sm text-slate-600">Reference: {properties.candidate_id}</p><p className="mt-1 text-body-sm tabular-nums text-slate-700">Average score {formatNumber(properties.mean_suitability_score, 2)} / 100 <span className="text-slate-400">&middot;</span> {formatNumber(properties.area_ha, 2)} ha</p></div>
+                            <Link to={mapUrl} className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-md border border-emerald-800 px-3 py-2 font-label text-label-sm text-emerald-900 hover:bg-emerald-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800"><span className="material-symbols-outlined text-[18px]" aria-hidden="true">my_location</span>Locate on map</Link>
+                          </li>
+                        })}
+                      </ul> : <p className="mt-3 text-body-sm text-slate-600">No areas were identified in this class for this assessment.</p>}
+                      {entries.length > 3 && <Link to={listUrl} className="mt-3 inline-flex min-h-10 items-center font-label text-label-sm text-emerald-900 underline">View all {entries.length} {category.label} areas</Link>}
                     </article>
                   )
                 })}
               </div>
             ) : (
-              <div className="mt-4 rounded bg-amber-50 p-4 text-body-sm text-amber-900">
+              <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-4 text-body-sm text-slate-700">
                 {candidateResult?.status === 'failed'
-                  ? candidateResult.message
-                  : candidateResult?.schema_version !== 2
-                    ? 'This saved run predates the five-class area summaries and criterion explanations. Run a new assessment to generate these details from the current raster inputs.'
-                    : 'No candidate polygons were saved for this assessment.'}
-                {candidateResult?.schema_version !== 2 && <Link to="/suitability-analysis" className="ml-1 font-label underline">Locate a Site</Link>}
+                  ? `Potential areas could not be prepared: ${candidateResult.message || 'the area extraction did not complete.'}`
+                  : candidateResult?.status === 'success'
+                    ? 'No potential areas were identified in this assessment.'
+                    : 'Potential areas were not included in this saved assessment. Run a new assessment to generate them.'}
+                {candidateResult?.status !== 'success' && <Link to="/suitability-analysis" className="ml-2 font-label text-emerald-900 underline">Run an assessment</Link>}
               </div>
             )}
-            {results.analysis_run_id && <p className="text-label-sm text-light-on-surface-variant mt-4">Assessment run: <span className="font-mono break-all">{results.analysis_run_id}</span>. Results are preliminary screening outputs, not final approval.</p>}
+            <p className="mt-4 border-t border-slate-200 pt-3 text-label-sm text-slate-600">Areas are preliminary screening outputs. Geographic labels show boundary overlap, not parcel addresses. They are not confirmed or approved disposal sites.</p>
           </section>
 
-          <section className="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg">
-            <article className={`bg-light-surface-container-lowest border rounded-md p-5 ${Number(results.missing_landuse_cells) > 0 ? 'border-status-warning' : 'border-light-outline-variant'}`}>
-              <div className="flex items-start gap-gutter-md">
-                <span className={`material-symbols-outlined ${Number(results.missing_landuse_cells) > 0 ? 'text-status-warning' : 'text-light-primary'}`} aria-hidden="true">{Number(results.missing_landuse_cells) > 0 ? 'warning' : 'check_circle'}</span>
-                <div>
-                  <h2 className="font-headline text-title-md mb-2">Land-use data coverage</h2>
-                  {Number(results.missing_landuse_cells) > 0 ? (
-                    <p className="text-body-sm text-light-on-surface-variant">The backend reports {formatNumber(results.missing_landuse_cells)} assessed grid units with missing land-use information. Missing land-use data is a coverage limitation; it does not mean those units are automatically unclassified, because the analysis may calculate scores from other available criteria.</p>
-                  ) : (
-                    <p className="text-body-sm text-light-on-surface-variant">The backend reports no assessed units with missing land-use information for this run.</p>
-                  )}
-                </div>
-              </div>
-            </article>
+          {/* Secondary methodology, data checks, provenance and files. */}
+          <details className="group rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
+            <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-4 font-label text-label-lg text-slate-900 sm:px-5 [&::-webkit-details-marker]:hidden">
+              <span className="inline-flex items-center gap-2"><span className="material-symbols-outlined text-emerald-800" aria-hidden="true">fact_check</span>Assessment details, data quality and downloads</span>
+              <span className="material-symbols-outlined text-slate-500 transition-transform group-open:rotate-180" aria-hidden="true">expand_more</span>
+            </summary>
+            <div className="grid grid-cols-1 gap-5 border-t border-slate-200 p-4 lg:grid-cols-2 sm:p-5">
+              <section aria-labelledby="criteria-title">
+                <h3 id="criteria-title" className="font-headline text-title-md text-slate-900">Selected criteria and weights</h3>
+                <p className="mt-1 text-body-sm text-slate-600">The assessment combines these criteria using the {profileLabel} profile.</p>
+                <div className="mt-4 space-y-3">{weightEntries.map(([key, label]) => <div key={key}>
+                  <div className="flex justify-between gap-3 text-body-sm"><span>{label}</span><strong className="tabular-nums">{formatNumber(weights[key])}%</strong></div>
+                  <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-emerald-800" style={{ width: `${Math.max(0, Math.min(100, Number(weights[key] || 0)))}%` }} /></div>
+                </div>)}</div>
+                <p className="mt-3 text-label-sm text-slate-600">Combined weight: {formatNumber(Object.values(weights).reduce((sum, value) => sum + Number(value || 0), 0))}%</p>
+              </section>
 
-            <article className="bg-light-surface-container-lowest border border-status-warning rounded-md p-5">
-              <div className="flex items-start gap-gutter-md">
-                <span className="material-symbols-outlined text-status-warning" aria-hidden="true">warning</span>
-                <div>
-                  <h2 className="font-headline text-title-md mb-2">Existing disposal-site exclusion not verified</h2>
-                  <p className="text-body-sm text-light-on-surface-variant">The exclusion mask reports {formatNumber(results.exclusion_mask_excluded_cells, 0)} excluded grid units for this run. The current mask reports zero, so no grid units were excluded by it. The analysis does not confirm the use of verified existing disposal-site geometries.</p>
-                </div>
-              </div>
-            </article>
-          </section>
+              <section aria-labelledby="distribution-title">
+                <h3 id="distribution-title" className="font-headline text-title-md text-slate-900">Results by suitability class</h3>
+                <p className="mt-1 text-body-sm text-slate-600">Share of the {formatNumber(totalClassifiedCells)} classified grid units.</p>
+                <div className="mt-4 space-y-3">{classCounts.map((item) => {
+                  const percentage = totalClassifiedCells > 0 ? (item.count / totalClassifiedCells) * 100 : 0
+                  return <div key={item.label}>
+                    <div className="flex justify-between gap-3 text-body-sm"><span className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: item.color }} />{item.label} ({item.range})</span><span className="tabular-nums text-slate-600">{formatNumber(item.count)} ? {formatNumber(percentage, 1)}%</span></div>
+                    <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full" style={{ width: `${percentage}%`, backgroundColor: item.color }} /></div>
+                  </div>
+                })}</div>
+              </section>
 
-          <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-6 lg:p-7">
-            <p className="text-label-md text-light-primary">DECISION SUPPORT</p>
-            <h2 className="font-headline text-headline-sm mt-1">Recommended next steps</h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg mt-5">
-              <article><h3 className="font-label text-label-lg">1. Review the screening pattern</h3><p className="text-body-sm text-light-on-surface-variant mt-2">Use the class distribution and map to identify broad areas that may warrant follow-up. This interface does not identify named candidate sites.</p></article>
-              <article><h3 className="font-label text-label-lg">2. Verify data and conditions</h3><p className="text-body-sm text-light-on-surface-variant mt-2">Check land-use coverage, confirm existing-site exclusions, and verify relevant conditions through current records and field visits.</p></article>
-              <article><h3 className="font-label text-label-lg">3. Complete formal assessment</h3><p className="text-body-sm text-light-on-surface-variant mt-2">A high score is not approval. Any proposed site still requires field verification, environmental assessment and the applicable planning and regulatory reviews.</p></article>
+              <section aria-labelledby="quality-title" className="lg:col-span-2">
+                <h3 id="quality-title" className="font-headline text-title-md text-slate-900">Data quality and limitations</h3>
+                <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
+                  <div className="rounded-lg border border-amber-200 bg-amber-50 p-4"><h4 className="font-label text-label-md text-amber-950">Land-use data coverage</h4><p className="mt-1 text-body-sm text-amber-950">{formatNumber(results.missing_landuse_cells, 0)} assessed grid units have missing land-use information. Scores may still use other available criteria for those units.</p></div>
+                  <div className="rounded-lg border border-amber-200 bg-amber-50 p-4"><h4 className="font-label text-label-md text-amber-950">Existing disposal-site exclusion</h4><p className="mt-1 text-body-sm text-amber-950">The current exclusion mask reports {formatNumber(results.exclusion_mask_excluded_cells, 0)} excluded grid units (zero in the current mask). Its use of verified existing disposal-site boundaries has not been confirmed.</p></div>
+                </div>
+                {candidateResult?.naming_status && <p className="mt-3 text-body-sm text-slate-600">Area names: {candidateResult.naming_status} Geographic names come from administrative boundary overlap and are not exact parcel addresses.</p>}
+                {candidateResult?.geographic_data_source_url && <p className="mt-2 text-body-sm">Boundary source: <a className="text-emerald-900 underline" href={candidateResult.geographic_data_source_url} target="_blank" rel="noreferrer">OCHA / HDX COD-AB administrative boundaries</a></p>}
+                {results.analysis_run_id && <p className="mt-2 text-label-sm text-slate-500">Assessment run reference: <span className="break-all font-mono">{results.analysis_run_id}</span></p>}
+              </section>
+
+              <section aria-labelledby="downloads-title" className="lg:col-span-2">
+                <h3 id="downloads-title" className="font-headline text-title-md text-slate-900">Download assessment files</h3>
+                <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-3">{rasterOutputs.map((raster) => {
+                  const downloadUrl = outputs[raster.key]
+                  const label = raster.key === 'classification_raster' ? 'Suitability map data' : raster.key === 'suitability_raster' ? 'Continuous suitability scores' : 'Missing land-use mask'
+                  return <div key={raster.key} className="flex flex-col justify-between gap-3 rounded-lg border border-slate-200 p-4">
+                    <div><p className="font-label text-label-md text-slate-900">{label}</p><p className="mt-1 text-body-sm text-slate-600">{raster.description}</p></div>
+                    {downloadUrl ? <a href={downloadUrl} download className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md bg-emerald-800 px-3 py-2 font-label text-label-sm text-white hover:bg-emerald-900"><span className="material-symbols-outlined text-[18px]" aria-hidden="true">download</span>Download GeoTIFF</a> : <p className="text-label-sm text-slate-500">File unavailable</p>}
+                  </div>
+                })}</div>
+              </section>
             </div>
+          </details>
+
+          <section className="rounded-xl bg-slate-50 px-4 py-4 sm:px-5">
+            <h2 className="font-headline text-title-md text-slate-900">What to do next</h2>
+            <p className="mt-1 text-body-sm leading-6 text-slate-600">Use High and Very High areas as a starting point for review. Confirm the data, check site conditions in the field, and complete environmental, planning and regulatory reviews before considering any site.</p>
           </section>
 
           <div className="flex justify-end">
-            <Link
-              to="/suitability-analysis"
-              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container"
-            >
-              <span className="material-symbols-outlined">tune</span>
-              Run Another Analysis
+            <Link to="/suitability-analysis" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-emerald-800 px-5 py-3 font-label text-label-md text-white hover:bg-emerald-900">
+              <span className="material-symbols-outlined" aria-hidden="true">tune</span>Run another assessment
             </Link>
           </div>
         </main>
