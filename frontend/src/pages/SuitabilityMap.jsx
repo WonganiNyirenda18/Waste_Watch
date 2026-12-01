@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import {
   GeoJSON,
@@ -7,6 +7,7 @@ import {
   TileLayer,
   useMap,
 } from 'react-leaflet'
+import L from 'leaflet'
 import parseGeoraster from 'georaster'
 import GeoRasterLayer from 'georaster-layer-for-leaflet'
 import 'leaflet/dist/leaflet.css'
@@ -86,6 +87,7 @@ function addCandidatePopup(feature, layer) {
   content.appendChild(heading)
 
   const details = [
+    `Suitability class: ${properties.suitability_class || 'Unavailable'}`,
     `Area: ${formatNumber(properties.area_ha, 2)} ha`,
     `Total contributing grid units: ${formatNumber(properties.total_contributing_cells)}`,
     `High cells: ${formatNumber(properties.high_cells)}`,
@@ -121,14 +123,39 @@ function addCandidatePopup(feature, layer) {
   layer.bindPopup(content)
 }
 
-function candidateStyle() {
+function candidateStyle(feature, focusCandidateId) {
+  const properties = feature?.properties || {}
+  const color = CLASS_COLORS[properties.suitability_class] || '#0f172a'
+  const isFocused = properties.candidate_id === focusCandidateId
   return {
-    color: '#0f172a',
-    weight: 2,
+    color: isFocused ? '#0f172a' : color,
+    weight: isFocused ? 4 : 1.5,
     opacity: 0.95,
-    fillColor: '#38bdf8',
-    fillOpacity: 0.16,
+    fillColor: isFocused ? '#38bdf8' : color,
+    fillOpacity: isFocused ? 0.38 : 0.08,
   }
+}
+
+function FocusCandidate({ candidate }) {
+  const map = useMap()
+  const candidateId = candidate?.properties?.candidate_id
+
+  useEffect(() => {
+    if (!candidate?.geometry) return
+    const bounds = L.geoJSON(candidate).getBounds()
+    if (!bounds.isValid()) return
+    map.fitBounds(bounds, { padding: [36, 36], maxZoom: 15 })
+    map.eachLayer((layer) => {
+      if (typeof layer.eachLayer !== 'function') return
+      layer.eachLayer((featureLayer) => {
+        if (featureLayer.feature?.properties?.candidate_id === candidateId) {
+          featureLayer.openPopup()
+        }
+      })
+    })
+  }, [map, candidate, candidateId])
+
+  return null
 }
 
 /*
@@ -143,8 +170,13 @@ function candidateStyle() {
  * 5 = Very High
  * 0 = NoData (transparent)
  */
-function RasterOverlay({ rasterUrl, onStatusChange }) {
+function RasterOverlay({ rasterUrl, onStatusChange, focusCandidateId }) {
   const map = useMap()
+  const focusCandidateIdRef = useRef(focusCandidateId)
+
+  useEffect(() => {
+    focusCandidateIdRef.current = focusCandidateId
+  }, [focusCandidateId])
 
   useEffect(() => {
     if (!rasterUrl) {
@@ -224,7 +256,7 @@ function RasterOverlay({ rasterUrl, onStatusChange }) {
 
         const bounds = rasterLayer.getBounds()
 
-        if (bounds && bounds.isValid()) {
+        if (!focusCandidateIdRef.current && bounds && bounds.isValid()) {
           map.fitBounds(bounds, {
             padding: [25, 25],
             maxZoom: 14,
@@ -260,7 +292,7 @@ function RasterOverlay({ rasterUrl, onStatusChange }) {
   return null
 }
 
-function SuitabilityMapViewer({ rasterUrl, candidateAreas, showCandidates }) {
+function SuitabilityMapViewer({ rasterUrl, candidateAreas, showCandidates, focusCandidateId }) {
   const [rasterStatus, setRasterStatus] = useState('Preparing map...')
   const [basemap, setBasemap] = useState('street')
 
@@ -285,15 +317,19 @@ function SuitabilityMapViewer({ rasterUrl, candidateAreas, showCandidates }) {
         <RasterOverlay
           rasterUrl={rasterUrl}
           onStatusChange={setRasterStatus}
+          focusCandidateId={focusCandidateId}
         />
 
         {showCandidates && candidateAreas?.features?.length > 0 && (
           <GeoJSON
             key={candidateAreas.features[0]?.properties?.analysis_run_id || candidateAreas.features.length}
             data={candidateAreas}
-            style={candidateStyle}
+            style={(feature) => candidateStyle(feature, focusCandidateId)}
             onEachFeature={addCandidatePopup}
           />
+        )}
+        {showCandidates && focusCandidateId && (
+          <FocusCandidate candidate={candidateAreas?.features?.find((feature) => feature.properties?.candidate_id === focusCandidateId)} />
         )}
       </MapContainer>
 
@@ -350,21 +386,29 @@ function SuitabilityMapViewer({ rasterUrl, candidateAreas, showCandidates }) {
 
 export default function SuitabilityMap() {
   const location = useLocation()
+  const query = new URLSearchParams(location.search)
+  const requestedRunId = query.get('run_id')
+  const focusCandidateId = query.get('candidate_id')
   const [savedLatest, setSavedLatest] = useState(null)
   const [latestStatus, setLatestStatus] = useState(location.state?.results ? 'ready' : 'loading')
   const [latestError, setLatestError] = useState('')
   const [showCandidates, setShowCandidates] = useState(true)
 
   useEffect(() => {
-    if (location.state?.results) {
-      setLatestStatus('ready')
+    const navigationResults = location.state?.results
+    if (navigationResults && (!requestedRunId || navigationResults.analysis_run_id === requestedRunId)) {
       return undefined
     }
 
     const controller = new AbortController()
     async function loadLatest() {
+      setSavedLatest(null)
+      setLatestStatus('loading')
       try {
-        const response = await fetch(`${API_BASE_URL}/api/analysis/latest`, {
+        const endpoint = requestedRunId
+          ? `${API_BASE_URL}/api/analysis/runs/${encodeURIComponent(requestedRunId)}`
+          : `${API_BASE_URL}/api/analysis/latest`
+        const response = await fetch(endpoint, {
           signal: controller.signal,
           cache: 'no-store',
         })
@@ -372,8 +416,12 @@ export default function SuitabilityMap() {
         if (!response.ok || data.status !== 'success') {
           throw new Error(data.message || 'Could not retrieve saved assessment results.')
         }
-        setSavedLatest(data.latest || null)
-        setLatestStatus(data.latest?.results ? 'ready' : 'empty')
+        const record = data.analysis || data.latest || null
+        if (requestedRunId && record?.results?.analysis_run_id !== requestedRunId) {
+          throw new Error('The saved assessment identifier does not match this map request.')
+        }
+        setSavedLatest(record)
+        setLatestStatus(record?.results ? 'ready' : 'empty')
       } catch (error) {
         if (error.name === 'AbortError') return
         setLatestError(error.message || 'Could not connect to the WasteWatch service.')
@@ -382,9 +430,12 @@ export default function SuitabilityMap() {
     }
     loadLatest()
     return () => controller.abort()
-  }, [location.state])
+  }, [location.state, requestedRunId])
 
-  const results = location.state?.results || savedLatest?.results
+  const stateResults = location.state?.results
+  const results = (stateResults && (!requestedRunId || stateResults.analysis_run_id === requestedRunId))
+    ? stateResults
+    : latestStatus === 'ready' ? savedLatest?.results : null
 
   const activeProfile =
     results?.profile || location.state?.profile || 'environmental'
@@ -467,7 +518,7 @@ export default function SuitabilityMap() {
             to="/suitability-analysis"
             className="block py-2 text-light-on-surface-variant"
           >
-            Suitability Analysis
+            Locate a Site
           </Link>
           <Link to="/suitability-map" aria-current="page" className="block py-2 text-light-on-surface-variant">
             Map Explorer
@@ -497,7 +548,7 @@ export default function SuitabilityMap() {
               className="inline-flex items-center justify-center gap-2 mt-6 px-5 py-3 rounded bg-light-primary text-light-on-primary font-label"
             >
               <span className="material-symbols-outlined">tune</span>
-              {latestStatus === 'error' ? 'Try suitability analysis' : 'Start an assessment'}
+              {latestStatus === 'error' ? 'Try again' : 'Locate a Site'}
             </Link>
           </section>
         </main>
@@ -548,7 +599,7 @@ export default function SuitabilityMap() {
               <span className="material-symbols-outlined text-[20px]">
                 tune
               </span>
-              Suitability Analysis
+                    Locate a Site
             </Link>
 
             <Link
@@ -624,7 +675,7 @@ export default function SuitabilityMap() {
                   </h2>
 
                   <p className="text-body-sm text-light-on-surface-variant">
-                    Suitability screening overlay over OpenStreetMap
+                    Suitability screening overlay over the selected street or satellite basemap
                   </p>
                 </div>
 
@@ -634,7 +685,7 @@ export default function SuitabilityMap() {
                 </label>
               </div>
 
-              <SuitabilityMapViewer rasterUrl={rasterUrl} candidateAreas={candidateCollection} showCandidates={showCandidates} />
+              <SuitabilityMapViewer rasterUrl={rasterUrl} candidateAreas={candidateCollection} showCandidates={showCandidates} focusCandidateId={focusCandidateId} />
 
               {/* Legend */}
               <div className="p-4 border-t border-light-outline-variant">
@@ -647,7 +698,7 @@ export default function SuitabilityMap() {
                   <span className="inline-flex items-center gap-2"><span className="w-3.5 h-3.5 rounded-sm" style={{ backgroundColor: CLASS_COLORS['Very Low'] }} />Very Low (below 20)</span>
                   <span className="inline-flex items-center gap-2"><span className="w-3.5 h-3.5 border-2 border-slate-900 bg-sky-300/50" />Candidate boundary</span>
                 </div>
-                <p className="text-body-sm text-light-on-surface-variant mt-3">The raster colours show suitability screening classes. Candidate outlines combine connected High and Very High grid units using eight-neighbour connectivity. OpenStreetMap provides map context. Candidate areas are preliminary screening results, not approved disposal sites.</p>
+                <p className="text-body-sm text-light-on-surface-variant mt-3">Raster colours show model classes. Outlines show connected polygons by class; High and Very High areas are the strongest preliminary screening candidates. These areas need field verification and environmental assessment and are not approved sites.</p>
               </div>
             </section>
 
@@ -660,7 +711,7 @@ export default function SuitabilityMap() {
                     <p className="font-headline text-headline-sm text-light-primary tabular-nums">
                       {formatNumber(candidateSummary.candidate_count)} areas · {formatNumber(candidateSummary.combined_area_ha, 2)} ha combined
                     </p>
-                    <p className="text-body-sm text-light-on-surface-variant">Connected High and Very High regions, identified after applying the analysis exclusion mask. No minimum area filter was applied.</p>
+                    <p className="text-body-sm text-light-on-surface-variant">Separate connected polygons from the classification raster, grouped by the five suitability classes. No minimum area filter was applied.</p>
                     <p className="text-label-sm text-light-on-surface-variant">{candidateResult.naming_status}</p>
                     {candidateResult.geographic_data_source_url && (
                       <a className="text-label-sm text-light-primary underline" href={candidateResult.geographic_data_source_url} target="_blank" rel="noreferrer">Boundary source: OCHA / HDX COD-AB</a>
@@ -846,6 +897,66 @@ export default function SuitabilityMap() {
             </aside>
           </div>
 
+          <section aria-labelledby="candidate-summary-title" className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 lg:p-6">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p className="text-label-md text-light-primary">GEOGRAPHIC AREAS</p>
+                <h2 id="candidate-summary-title" className="font-headline text-headline-sm mt-1">Candidate areas by suitability class</h2>
+                <p className="text-body-sm text-light-on-surface-variant mt-2">Each entry is a connected polygon from this assessment run, named only where it overlaps a documented Malawi COD-AB administrative unit. A boundary name is not an exact parcel address. All classes are shown for comparison; High and Very High are the strongest preliminary screening candidates.</p>
+              </div>
+              {candidateResult?.geographic_data_source_url && <a className="text-label-sm text-light-primary underline" href={candidateResult.geographic_data_source_url} target="_blank" rel="noreferrer">Boundary data source</a>}
+            </div>
+            {candidateResult?.schema_version === 2 && candidateCollection?.features?.length ? (
+              <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 mt-5">
+                {LEGEND_ITEMS.map((category) => {
+                  const entries = candidateCollection.features
+                    .filter((feature) => feature.properties?.suitability_class === category.label)
+                    .sort((left, right) => Number(right.properties?.mean_suitability_score || 0) - Number(left.properties?.mean_suitability_score || 0))
+                  const shownEntries = entries.slice(0, 3)
+                  const listUrl = `/candidate-areas?run_id=${encodeURIComponent(results.analysis_run_id)}&category=${encodeURIComponent(category.label)}`
+                  return (
+                    <article key={category.label} className="rounded-md border border-light-outline-variant p-4">
+                      <header className="flex items-center justify-between gap-3">
+                        <h3 className="inline-flex items-center gap-2 font-headline text-title-md"><span className="w-3 h-3 rounded-sm" style={{ backgroundColor: category.color }} />{category.label}</h3>
+                        <span className="text-label-sm text-light-on-surface-variant">{entries.length} polygons</span>
+                      </header>
+                      {shownEntries.length ? (
+                        <ul className="mt-3 divide-y divide-light-outline-variant">
+                          {shownEntries.map((feature) => {
+                            const properties = feature.properties || {}
+                            const mapUrl = `/suitability-map?run_id=${encodeURIComponent(results.analysis_run_id)}&candidate_id=${encodeURIComponent(properties.candidate_id)}`
+                            return (
+                              <li key={properties.candidate_id} className="py-3 first:pt-0 last:pb-0">
+                                <div className="flex flex-wrap items-start justify-between gap-2">
+                                  <div className="min-w-0"><p className="font-label text-label-md">{properties.geographic_name || 'Administrative name unavailable'}</p><p className="text-label-sm text-light-on-surface-variant">{properties.candidate_id}{properties.geographic_name_type ? ` · ${properties.geographic_name_type}` : ''}</p></div>
+                                  <div className="text-right text-body-sm tabular-nums"><p>Score {formatNumber(properties.mean_suitability_score, 2)} / 100</p><p className="text-light-on-surface-variant">{formatNumber(properties.area_ha, 2)} ha</p></div>
+                                </div>
+                                <Link to={mapUrl} className="inline-flex mt-2 text-label-sm text-light-primary underline">Locate on map</Link>
+                              </li>
+                            )
+                          })}
+                        </ul>
+                      ) : (
+                        <p className="text-body-sm text-light-on-surface-variant mt-3">No polygons were extracted in this class for this run.</p>
+                      )}
+                      {entries.length > 3 && <Link to={listUrl} className="inline-flex mt-3 text-label-md text-light-primary underline">View all {entries.length} areas</Link>}
+                    </article>
+                  )
+                })}
+              </div>
+            ) : (
+              <div className="mt-4 rounded bg-amber-50 p-4 text-body-sm text-amber-900">
+                {candidateResult?.status === 'failed'
+                  ? candidateResult.message
+                  : candidateResult?.schema_version !== 2
+                    ? 'This saved run predates the five-class area summaries and criterion explanations. Run a new assessment to generate these details from the current raster inputs.'
+                    : 'No candidate polygons were saved for this assessment.'}
+                {candidateResult?.schema_version !== 2 && <Link to="/suitability-analysis" className="ml-1 font-label underline">Locate a Site</Link>}
+              </div>
+            )}
+            {results.analysis_run_id && <p className="text-label-sm text-light-on-surface-variant mt-4">Assessment run: <span className="font-mono break-all">{results.analysis_run_id}</span>. Results are preliminary screening outputs, not final approval.</p>}
+          </section>
+
           <section className="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg">
             <article className={`bg-light-surface-container-lowest border rounded-md p-5 ${Number(results.missing_landuse_cells) > 0 ? 'border-status-warning' : 'border-light-outline-variant'}`}>
               <div className="flex items-start gap-gutter-md">
@@ -866,7 +977,7 @@ export default function SuitabilityMap() {
                 <span className="material-symbols-outlined text-status-warning" aria-hidden="true">warning</span>
                 <div>
                   <h2 className="font-headline text-title-md mb-2">Existing disposal-site exclusion not verified</h2>
-                  <p className="text-body-sm text-light-on-surface-variant">This analysis response does not confirm whether verified existing disposal-site geometries were available and used to create the exclusion mask. Confirm the source records and mask before relying on any existing-site exclusion.</p>
+                  <p className="text-body-sm text-light-on-surface-variant">The exclusion mask reports {formatNumber(results.exclusion_mask_excluded_cells, 0)} excluded grid units for this run. The current mask reports zero, so no grid units were excluded by it. The analysis does not confirm the use of verified existing disposal-site geometries.</p>
                 </div>
               </div>
             </article>

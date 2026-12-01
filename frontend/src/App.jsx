@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import OverviewDashboard from './pages/OverviewDashboard'
 import SuitabilityAnalysis from './pages/SuitabilityAnalysis'
 import SuitabilityMap from './pages/SuitabilityMap'
+import CandidateAreas from './pages/CandidateAreas'
 
 function App() {
   return (
@@ -10,6 +11,7 @@ function App() {
         <Route path="/" element={<OverviewDashboard />} />
         <Route path="/suitability-analysis" element={<SuitabilityAnalysis />} />
         <Route path="/suitability-map" element={<SuitabilityMap />} />
+        <Route path="/candidate-areas" element={<CandidateAreas />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>

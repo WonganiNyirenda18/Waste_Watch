@@ -4,6 +4,7 @@ from flask_cors import CORS
 from datetime import datetime, timezone
 import json
 import os
+import re
 import tempfile
 import uuid
 
@@ -14,6 +15,7 @@ from calculate_weighted_suitability import (
     PROFILES,
     OUTPUT_DIR,
     EXCLUSION_MASK,
+    RASTERS,
 )
 
 
@@ -25,26 +27,28 @@ app = Flask(__name__)
 CORS(app)
 
 LATEST_ANALYSIS_FILE = os.path.join(OUTPUT_DIR, "latest_analysis.json")
+RUNS_DIR = os.path.join(OUTPUT_DIR, "runs")
+os.makedirs(RUNS_DIR, exist_ok=True)
 
 
-def save_latest_analysis(latest):
-    """Atomically save the last successful analysis for dashboard retrieval."""
+def save_json_record(path, record):
+    """Atomically persist a JSON analysis record."""
     temporary_path = None
 
     try:
         with tempfile.NamedTemporaryFile(
             mode="w",
             encoding="utf-8",
-            dir=OUTPUT_DIR,
+            dir=os.path.dirname(path),
             suffix=".tmp",
             delete=False
         ) as temporary_file:
-            json.dump(latest, temporary_file)
+            json.dump(record, temporary_file)
             temporary_file.flush()
             os.fsync(temporary_file.fileno())
             temporary_path = temporary_file.name
 
-        os.replace(temporary_path, LATEST_ANALYSIS_FILE)
+        os.replace(temporary_path, path)
     finally:
         if temporary_path and os.path.exists(temporary_path):
             os.remove(temporary_path)
@@ -144,6 +148,34 @@ def get_latest_analysis():
         }), 500
 
 
+@app.route("/api/analysis/runs/<run_id>", methods=["GET"])
+def get_analysis_run(run_id):
+    try:
+        canonical_run_id = str(uuid.UUID(run_id))
+    except (ValueError, AttributeError):
+        return jsonify({"status": "error", "message": "Invalid analysis run identifier."}), 400
+
+    run_path = os.path.join(RUNS_DIR, f"{canonical_run_id}.json")
+    if not os.path.isfile(run_path):
+        # Backward compatibility for the pre-run-history latest record.
+        if os.path.isfile(LATEST_ANALYSIS_FILE):
+            try:
+                with open(LATEST_ANALYSIS_FILE, "r", encoding="utf-8") as result_file:
+                    latest = json.load(result_file)
+                if latest.get("results", {}).get("analysis_run_id") == canonical_run_id:
+                    return jsonify({"status": "success", "analysis": latest}), 200
+            except (OSError, json.JSONDecodeError):
+                app.logger.exception("Could not check the legacy latest assessment record.")
+        return jsonify({"status": "error", "message": "This assessment run is not available."}), 404
+    try:
+        with open(run_path, "r", encoding="utf-8") as result_file:
+            record = json.load(result_file)
+        return jsonify({"status": "success", "analysis": record}), 200
+    except (OSError, json.JSONDecodeError):
+        app.logger.exception("Could not read the requested assessment run.")
+        return jsonify({"status": "error", "message": "The saved assessment could not be read."}), 500
+
+
 # ==========================================
 # RUN SUITABILITY ANALYSIS
 # ==========================================
@@ -173,6 +205,8 @@ def run_suitability_analysis():
 
         profile = profile.lower().strip()
 
+        analysis_run_id = str(uuid.uuid4())
+
         # Custom weighting analysis
         if profile == "custom":
 
@@ -188,7 +222,8 @@ def run_suitability_analysis():
                 }), 400
 
             result = run_analysis(
-                custom_weights=custom_weights
+                custom_weights=custom_weights,
+                run_id=analysis_run_id,
             )
 
         # Predefined weighting analysis
@@ -202,10 +237,9 @@ def run_suitability_analysis():
                 }), 400
 
             result = run_analysis(
-                profile=profile
+                profile=profile,
+                run_id=analysis_run_id,
             )
-
-        analysis_run_id = str(uuid.uuid4())
 
         try:
             from extract_candidate_areas import extract_candidate_areas
@@ -216,6 +250,8 @@ def run_suitability_analysis():
                 exclusion_path=EXCLUSION_MASK,
                 profile=result["profile"],
                 run_id=analysis_run_id,
+                weights=result["weights"],
+                criterion_paths=RASTERS,
             )
         except Exception as candidate_error:
             app.logger.exception("Suitability completed but candidate extraction failed.")
@@ -254,6 +290,7 @@ def run_suitability_analysis():
                 "missing_landuse_cells": (
                     result["missing_landuse_cells"]
                 ),
+                "exclusion_mask_excluded_cells": result["exclusion_mask_excluded_cells"],
                 "statistics": result["statistics"],
                 "classification_counts": (
                     result["classification_counts"]
@@ -268,7 +305,8 @@ def run_suitability_analysis():
             "generated_at": datetime.now(timezone.utc).isoformat(),
             "results": response["results"]
         }
-        save_latest_analysis(latest_record)
+        save_json_record(os.path.join(RUNS_DIR, f"{analysis_run_id}.json"), latest_record)
+        save_json_record(LATEST_ANALYSIS_FILE, latest_record)
 
         return jsonify(response), 200
 
@@ -308,7 +346,7 @@ def run_suitability_analysis():
 )
 def download_analysis(filename):
 
-    allowed_files = {
+    legacy_files = {
         "Lilongwe_Balanced_Suitability.tif",
         "Lilongwe_Balanced_Classes.tif",
 
@@ -324,7 +362,11 @@ def download_analysis(filename):
         "Lilongwe_Landuse_Missing_Mask.tif"
     }
 
-    if filename not in allowed_files:
+    run_scoped_pattern = re.compile(
+        r"^Lilongwe_(?:Balanced|Environmental|Accessibility|Custom)_[0-9a-f-]{36}_(?:Suitability|Classes)\.tif$"
+    )
+    is_run_scoped_mask = re.fullmatch(r"Lilongwe_Landuse_Missing_Mask_[0-9a-f-]{36}\.tif", filename)
+    if filename not in legacy_files and not run_scoped_pattern.fullmatch(filename) and not is_run_scoped_mask:
         return jsonify({
             "status": "error",
             "message": "Requested output file is not allowed."

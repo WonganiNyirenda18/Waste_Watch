@@ -379,7 +379,7 @@ def save_raster(data, reference_profile, output_path, nodata):
 # RUN SUITABILITY ANALYSIS
 # ==========================================
 
-def run_analysis(profile="balanced", custom_weights=None):
+def run_analysis(profile="balanced", custom_weights=None, run_id=None):
 
     # Select weighting profile or custom weights
     if custom_weights is not None:
@@ -434,7 +434,9 @@ def run_analysis(profile="balanced", custom_weights=None):
     # OUTPUT FILES
     # ======================================
 
-    prefix = f"Lilongwe_{selected_profile.title()}"
+    profile_name = selected_profile.replace("_", " ").title().replace(" ", "")
+    run_suffix = f"_{run_id}" if run_id else ""
+    prefix = f"Lilongwe_{profile_name}{run_suffix}"
 
     score_output = os.path.join(
         OUTPUT_DIR,
@@ -448,7 +450,7 @@ def run_analysis(profile="balanced", custom_weights=None):
 
     missing_output = os.path.join(
         OUTPUT_DIR,
-        "Lilongwe_Landuse_Missing_Mask.tif"
+        f"Lilongwe_Landuse_Missing_Mask{run_suffix}.tif"
     )
 
     save_raster(
@@ -570,6 +572,7 @@ def run_analysis(profile="balanced", custom_weights=None):
         "weights": weights,
         "valid_cells": valid_cells,
         "missing_landuse_cells": missing_landuse_cells,
+        "exclusion_mask_excluded_cells": int(np.count_nonzero(excluded)),
         "statistics": statistics,
         "classification_counts": classification_counts,
         "outputs": {

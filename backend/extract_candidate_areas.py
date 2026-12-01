@@ -65,7 +65,16 @@ def _label_components_eight_neighbour(binary_mask):
     return labels, next_label
 
 
-def _load_aligned_rasters(classification_path, suitability_path, exclusion_path):
+SUITABILITY_CLASSES = {
+    1: ("Very Low", "VL"),
+    2: ("Low", "L"),
+    3: ("Moderate", "M"),
+    4: ("High", "H"),
+    5: ("Very High", "VH"),
+}
+
+
+def _load_aligned_rasters(classification_path, suitability_path, exclusion_path, criterion_paths):
     with rasterio.open(classification_path) as classes_src:
         classes = classes_src.read(1)
         profile = classes_src.profile.copy()
@@ -88,6 +97,21 @@ def _load_aligned_rasters(classification_path, suitability_path, exclusion_path)
 
     with rasterio.open(exclusion_path) as exclusion_src:
         exclusion = exclusion_src.read(1)
+
+    criteria = {}
+    for name, path in criterion_paths.items():
+        with rasterio.open(path) as criterion_src:
+            if (
+                criterion_src.shape != classes.shape
+                or criterion_src.transform != transform
+                or criterion_src.crs != crs
+            ):
+                raise ValueError(f"{name} suitability raster does not align with the classification raster.")
+            values = criterion_src.read(1).astype(np.float64)
+            valid = np.isfinite(values)
+            if criterion_src.nodata is not None:
+                valid &= values != criterion_src.nodata
+            criteria[name] = (values, valid)
         if (
             exclusion_src.shape != classes.shape
             or exclusion_src.transform != transform
@@ -95,14 +119,74 @@ def _load_aligned_rasters(classification_path, suitability_path, exclusion_path)
         ):
             raise ValueError("Exclusion mask does not align with the classification raster.")
 
-    eligible = np.isin(classes, (4, 5)) & (exclusion == 0)
+    eligible = np.isin(classes, tuple(SUITABILITY_CLASSES)) & (exclusion == 0)
     if class_nodata is not None:
         eligible &= classes != class_nodata
     eligible &= np.isfinite(scores)
     if score_nodata is not None:
         eligible &= scores != score_nodata
 
-    return classes, scores, eligible, profile
+    return classes, scores, eligible, profile, criteria
+
+
+def _criterion_statistics(labels, criteria, weights, scores):
+    """Aggregate zonal values once for all polygons using the model's weighting rule."""
+    label_values = labels.ravel()
+    candidate_count = int(labels.max())
+    cell_counts = np.bincount(label_values, minlength=candidate_count + 1)
+    score_sums = np.bincount(
+        label_values,
+        weights=np.where(labels > 0, scores, 0).ravel(),
+        minlength=candidate_count + 1,
+    )
+    available_weight = np.zeros(labels.shape, dtype=np.float64)
+    for name, (_, valid) in criteria.items():
+        weight = float(weights.get(name, 0))
+        if weight > 0:
+            available_weight[(labels > 0) & valid] += weight
+
+    stats_by_label = {label: {} for label in range(1, candidate_count + 1)}
+    for name, (values, valid) in criteria.items():
+        selected = (labels > 0) & valid
+        selected_flat = selected.ravel()
+        valid_counts = np.bincount(label_values[selected_flat], minlength=candidate_count + 1)
+        score_totals = np.bincount(
+            label_values[selected_flat],
+            weights=values.ravel()[selected_flat],
+            minlength=candidate_count + 1,
+        )
+        weight = float(weights.get(name, 0))
+        contribution_mask = selected & (available_weight > 0) & (weight > 0)
+        contribution_values = np.zeros(labels.shape, dtype=np.float64)
+        contribution_values[contribution_mask] = (
+            values[contribution_mask] * weight / available_weight[contribution_mask]
+        )
+        contributions = np.bincount(
+            label_values,
+            weights=contribution_values.ravel(),
+            minlength=candidate_count + 1,
+        )
+
+        for label in range(1, candidate_count + 1):
+            cell_total = int(cell_counts[label])
+            valid_count = int(valid_counts[label])
+            mean_score = float(score_totals[label] / valid_count) if valid_count else None
+            mean_contribution = float(contributions[label] / cell_total) if cell_total else 0.0
+            stats_by_label[label][name] = {
+                "mean_suitability_score": round(mean_score, 3) if mean_score is not None else None,
+                "weight_percent": weight,
+                "mean_weighted_contribution": round(mean_contribution, 3),
+                "valid_cells": valid_count,
+                "total_cells": cell_total,
+                "coverage_percent": round(valid_count / cell_total * 100, 3) if cell_total else 0,
+                "interpretation": (
+                    "More favourable in this model" if mean_score is not None and mean_score >= 60
+                    else "Mixed in this model" if mean_score is not None and mean_score >= 40
+                    else "Less favourable in this model" if mean_score is not None
+                    else "No valid criterion values in this area"
+                ),
+            }
+    return stats_by_label, cell_counts, score_sums
 
 
 def _load_boundary_layers(boundary_dir):
@@ -174,63 +258,70 @@ def extract_candidate_areas(
     exclusion_path,
     profile,
     run_id,
+    weights=None,
+    criterion_paths=None,
     boundary_dir=BOUNDARY_DIR,
 ):
-    """Return a GeoJSON FeatureCollection and summary, without changing analysis outputs."""
-    classes, scores, eligible, raster_profile = _load_aligned_rasters(
-        classification_path, suitability_path, exclusion_path
+    """Extract connected regions for each classified score and summarize criteria."""
+    criterion_paths = criterion_paths or {}
+    weights = weights or {}
+    classes, scores, eligible, raster_profile, criteria = _load_aligned_rasters(
+        classification_path, suitability_path, exclusion_path, criterion_paths
     )
 
-    labels, component_count = _label_components_eight_neighbour(eligible)
-    if component_count == 0:
+    labels = np.zeros(classes.shape, dtype=np.uint32)
+    components = []
+    next_label = 1
+    for class_code, (class_name, class_prefix) in SUITABILITY_CLASSES.items():
+        class_labels, component_count = _label_components_eight_neighbour(
+            eligible & (classes == class_code)
+        )
+        cell_counts = np.bincount(class_labels.ravel(), minlength=component_count + 1)
+        ordered_labels = sorted(
+            range(1, component_count + 1),
+            key=lambda label: (-cell_counts[label], label),
+        )
+        for rank, label in enumerate(ordered_labels, start=1):
+            labels[class_labels == label] = next_label
+            components.append({
+                "label": next_label,
+                "class_code": class_code,
+                "class_name": class_name,
+                "class_prefix": class_prefix,
+                "rank": rank,
+                "cell_count": int(cell_counts[label]),
+            })
+            next_label += 1
+
+    if not components:
         return {
             "status": "success",
+            "schema_version": 2,
             "features": [],
-            "summary": {"candidate_count": 0, "combined_area_ha": 0.0},
-            "naming_status": "No eligible High or Very High areas were found.",
+            "summary": {"candidate_count": 0, "combined_area_ha": 0.0, "counts_by_class": {name: 0 for name, _ in SUITABILITY_CLASSES.values()}},
+            "naming_status": "No classified areas were available for extraction.",
         }
 
-    flat_labels = labels.ravel()
-    cell_counts = np.bincount(flat_labels, minlength=component_count + 1)
-    high_counts = np.bincount(
-        flat_labels[classes.ravel() == 4], minlength=component_count + 1
-    )
-    very_high_counts = np.bincount(
-        flat_labels[classes.ravel() == 5], minlength=component_count + 1
-    )
-    score_sums = np.bincount(
-        flat_labels,
-        weights=np.where(labels > 0, scores, 0).ravel(),
-        minlength=component_count + 1,
-    )
+    features = []
+    combined_area_ha = 0.0
+    boundary_layers, boundary_errors = _load_boundary_layers(boundary_dir)
 
-    # Give stable per-run IDs in descending component-size order.
-    order = sorted(range(1, component_count + 1), key=lambda label: (-cell_counts[label], label))
-    relabel = np.zeros(component_count + 1, dtype=np.uint32)
-    for new_label, old_label in enumerate(order, start=1):
-        relabel[old_label] = new_label
-    labels = relabel[labels]
-
-    projected_geometries = {}
+    geometries_by_label = {}
     for geometry_mapping, value in shapes(
         labels,
         mask=labels > 0,
         transform=raster_profile["transform"],
         connectivity=8,
     ):
-        projected_geometries.setdefault(int(value), []).append(shape(geometry_mapping))
+        geometries_by_label.setdefault(int(value), []).append(shape(geometry_mapping))
+    criterion_stats, aggregated_cell_counts, score_sums = _criterion_statistics(
+        labels, criteria, weights, scores
+    )
 
-    cell_counts = cell_counts[order]
-    high_counts = high_counts[order]
-    very_high_counts = very_high_counts[order]
-    score_sums = score_sums[order]
-
-    features = []
-    combined_area_ha = 0.0
-    boundary_layers, boundary_errors = _load_boundary_layers(boundary_dir)
-
-    for label, parts in projected_geometries.items():
-        geometry = unary_union(parts)
+    counts_by_class = {name: 0 for name, _ in SUITABILITY_CLASSES.values()}
+    for component in components:
+        label = component["label"]
+        geometry = unary_union(geometries_by_label[label])
         if not geometry.is_valid:
             geometry = make_valid(geometry)
         if geometry.is_empty:
@@ -240,9 +331,13 @@ def extract_candidate_areas(
         if area_ha <= 0:
             continue
 
-        index = label - 1
-        cell_count = int(cell_counts[index])
-        mean_score = float(score_sums[index] / cell_count) if cell_count else None
+        cell_count = int(aggregated_cell_counts[label])
+        mean_score = float(score_sums[label] / cell_count) if cell_count else None
+        candidate_criteria = criterion_stats[label]
+        contribution_total = sum(
+            item["mean_weighted_contribution"] or 0
+            for item in candidate_criteria.values()
+        )
         geographic_names = []
 
         for boundaries, spatial_index, name_field, name_type in boundary_layers:
@@ -261,22 +356,30 @@ def extract_candidate_areas(
         adm3_names = [entry for entry in geographic_names if entry["type"] == "ADM3 administrative unit"]
         primary_name = (adm3_names or geographic_names)
         primary_name = primary_name[0] if primary_name else None
+        class_name = component["class_name"]
+        class_prefix = component["class_prefix"]
+        counts_by_class[class_name] += 1
 
         feature_geometry = gpd.GeoSeries([geometry], crs="EPSG:32736").to_crs("EPSG:4326").iloc[0]
         features.append({
             "type": "Feature",
             "geometry": feature_geometry.__geo_interface__,
             "properties": {
-                "candidate_id": f"Candidate {label}",
+                "candidate_id": f"{class_prefix}-{component['rank']:03d}",
+                "suitability_class": class_name,
+                "suitability_class_code": component["class_code"],
                 "geographic_name": primary_name["name"] if primary_name else None,
                 "geographic_name_type": primary_name["type"] if primary_name else None,
                 "geographic_names": geographic_names,
                 "geographic_data_source": GEOGRAPHIC_DATA_SOURCE if geographic_names else None,
                 "area_ha": round(area_ha, 3),
                 "total_contributing_cells": cell_count,
-                "high_cells": int(high_counts[index]),
-                "very_high_cells": int(very_high_counts[index]),
+                "high_cells": cell_count if class_name == "High" else 0,
+                "very_high_cells": cell_count if class_name == "Very High" else 0,
                 "mean_suitability_score": round(mean_score, 3) if mean_score is not None else None,
+                "criterion_statistics": candidate_criteria,
+                "criterion_contributions_sum": round(contribution_total, 3),
+                "criterion_calculation_note": "Per-cell weighted contributions use the same available-weight normalization as the analysis; their candidate-area means sum to the candidate's mean score within raster rounding tolerance.",
                 "analysis_profile": profile,
                 "analysis_run_id": run_id,
             },
@@ -290,16 +393,18 @@ def extract_candidate_areas(
     if unnamed_count:
         naming_status += f" {unnamed_count} candidate(s) have no positive-area boundary overlap and remain unnamed."
 
-    features.sort(key=lambda feature: int(feature["properties"]["candidate_id"].split()[-1]))
+    features.sort(key=lambda feature: (feature["properties"]["suitability_class_code"], feature["properties"]["candidate_id"]))
 
     return {
         "status": "success",
+        "schema_version": 2,
         "features": features,
         "summary": {
             "candidate_count": len(features),
             "combined_area_ha": round(combined_area_ha, 3),
             "connectivity": 8,
-            "included_classes": ["High", "Very High"],
+            "included_classes": list(SUITABILITY_CLASSES.values()),
+            "counts_by_class": counts_by_class,
             "minimum_area_filter_ha": None,
         },
         "naming_status": naming_status,

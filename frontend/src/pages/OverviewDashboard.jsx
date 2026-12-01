@@ -101,6 +101,9 @@ export default function OverviewDashboard() {
             <Link to="/suitability-map" className="flex items-center gap-gutter-md px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg">
               <span className="material-symbols-outlined text-[20px]" aria-hidden="true">map</span><span>Map Explorer</span>
             </Link>
+            <Link to="/candidate-areas" className="flex items-center gap-gutter-md px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg">
+              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">location_searching</span><span>Candidate Areas</span>
+            </Link>
           </nav>
         </div>
       </aside>
@@ -115,7 +118,7 @@ export default function OverviewDashboard() {
             </span>
           </div>
           <Link to="/suitability-analysis" className="inline-flex items-center justify-center gap-gutter-sm px-5 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2">
-            Start an assessment
+            Locate a Site
           </Link>
         </header>
 
@@ -144,7 +147,7 @@ export default function OverviewDashboard() {
                 WasteWatch combines information about water bodies, residential areas, roads, population density and land use to screen the Lilongwe study area for places that may merit further investigation. It supports planning decisions; it does not identify approved disposal sites.
               </p>
               <Link to="/suitability-analysis" className="inline-flex items-center gap-2 mt-6 px-5 py-3 rounded bg-light-primary text-light-on-primary font-label text-label-lg">
-                <span className="material-symbols-outlined" aria-hidden="true">tune</span>Start suitability assessment
+                <span className="material-symbols-outlined" aria-hidden="true">tune</span>Locate a Site
               </Link>
             </section>
           )}
@@ -222,7 +225,7 @@ export default function OverviewDashboard() {
                       <span className="material-symbols-outlined text-status-warning" aria-hidden="true">warning</span>
                       <div>
                         <h2 className="font-headline text-title-md">Existing-site exclusion not confirmed</h2>
-                        <p className="text-body-sm text-light-on-surface-variant mt-2">The assessment record does not confirm that verified existing disposal-site geometries were available and used. Do not treat existing sites as excluded based on this dashboard.</p>
+                        <p className="text-body-sm text-light-on-surface-variant mt-2">{results.exclusion_mask_excluded_cells === undefined ? 'The record does not report the number of grid units excluded by its mask.' : `The exclusion mask reports ${formatNumber(results.exclusion_mask_excluded_cells)} excluded grid units. A zero count means no units were excluded by this mask.`} The assessment does not confirm that verified existing disposal-site geometries were used.</p>
                       </div>
                     </div>
                   </article>

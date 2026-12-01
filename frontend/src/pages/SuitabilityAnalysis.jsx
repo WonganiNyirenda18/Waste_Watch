@@ -191,7 +191,7 @@ export default function SuitabilityAnalysis() {
       }
 
       // Navigate only after the backend successfully completes the analysis.
-      navigate('/suitability-map', {
+      navigate(`/suitability-map?run_id=${encodeURIComponent(data.results.analysis_run_id)}`, {
         state: {
           profile: activeProfile,
           weights,
@@ -254,7 +254,7 @@ export default function SuitabilityAnalysis() {
               >
                 tune
               </span>
-              <span>Suitability Analysis</span>
+              <span>Locate a Site</span>
             </Link>
 
             <Link
@@ -278,7 +278,7 @@ export default function SuitabilityAnalysis() {
         <header className="bg-light-surface-container-lowest border-b border-light-outline-variant px-6 py-4 flex flex-wrap items-center justify-between gap-gutter-md">
           <div className="flex items-center gap-gutter-md">
             <h1 className="font-headline text-headline-md text-light-on-surface">
-              Suitability Analysis Categories
+              Locate a potential site
             </h1>
 
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-light-surface-container text-light-on-surface-variant font-label text-label-md">
@@ -338,7 +338,7 @@ export default function SuitabilityAnalysis() {
             </span>
 
             <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-light-surface-container text-light-on-surface-variant">
-              <span>3. Run GIS Engine &amp; Inspect Map</span>
+              <span>3. Review candidate areas</span>
             </span>
           </section>
 
@@ -556,8 +556,8 @@ export default function SuitabilityAnalysis() {
 
                   <span>
                     {loading
-                      ? 'Running GIS Analysis...'
-                      : 'Run Suitability Analysis'}
+                      ? 'Assessing suitability…'
+                      : 'Locate a Site'}
                   </span>
                 </button>
 
