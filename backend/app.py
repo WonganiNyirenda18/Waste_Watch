@@ -1,7 +1,10 @@
 
 from flask import Flask, jsonify, request, send_from_directory, url_for
 from flask_cors import CORS
+from datetime import datetime, timezone
+import json
 import os
+import tempfile
 
 from database import test_connection
 
@@ -18,6 +21,31 @@ from calculate_weighted_suitability import (
 
 app = Flask(__name__)
 CORS(app)
+
+LATEST_ANALYSIS_FILE = os.path.join(OUTPUT_DIR, "latest_analysis.json")
+
+
+def save_latest_analysis(latest):
+    """Atomically save the last successful analysis for dashboard retrieval."""
+    temporary_path = None
+
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            dir=OUTPUT_DIR,
+            suffix=".tmp",
+            delete=False
+        ) as temporary_file:
+            json.dump(latest, temporary_file)
+            temporary_file.flush()
+            os.fsync(temporary_file.fileno())
+            temporary_path = temporary_file.name
+
+        os.replace(temporary_path, LATEST_ANALYSIS_FILE)
+    finally:
+        if temporary_path and os.path.exists(temporary_path):
+            os.remove(temporary_path)
 
 
 # ==========================================
@@ -82,6 +110,36 @@ def get_analysis_profiles():
             "landuse"
         ]
     })
+
+
+# ==========================================
+# GET LATEST SUCCESSFUL ANALYSIS
+# ==========================================
+
+@app.route("/api/analysis/latest", methods=["GET"])
+def get_latest_analysis():
+
+    if not os.path.isfile(LATEST_ANALYSIS_FILE):
+        return jsonify({
+            "status": "success",
+            "latest": None
+        }), 200
+
+    try:
+        with open(LATEST_ANALYSIS_FILE, "r", encoding="utf-8") as result_file:
+            latest = json.load(result_file)
+
+        return jsonify({
+            "status": "success",
+            "latest": latest
+        }), 200
+
+    except (OSError, json.JSONDecodeError):
+        app.logger.exception("Could not read the saved latest analysis.")
+        return jsonify({
+            "status": "error",
+            "message": "The saved latest assessment could not be read."
+        }), 500
 
 
 # ==========================================
@@ -176,6 +234,13 @@ def run_suitability_analysis():
                 "outputs": output_links
             }
         }
+
+        # Persist only after the analysis completed and its output links are ready.
+        latest_record = {
+            "generated_at": datetime.now(timezone.utc).isoformat(),
+            "results": response["results"]
+        }
+        save_latest_analysis(latest_record)
 
         return jsonify(response), 200
 
