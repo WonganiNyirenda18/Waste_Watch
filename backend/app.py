@@ -5,13 +5,15 @@ from datetime import datetime, timezone
 import json
 import os
 import tempfile
+import uuid
 
 from database import test_connection
 
 from calculate_weighted_suitability import (
     run_analysis,
     PROFILES,
-    OUTPUT_DIR
+    OUTPUT_DIR,
+    EXCLUSION_MASK,
 )
 
 
@@ -203,6 +205,30 @@ def run_suitability_analysis():
                 profile=profile
             )
 
+        analysis_run_id = str(uuid.uuid4())
+
+        try:
+            from extract_candidate_areas import extract_candidate_areas
+
+            candidate_areas = extract_candidate_areas(
+                classification_path=result["outputs"]["classification_raster"],
+                suitability_path=result["outputs"]["suitability_raster"],
+                exclusion_path=EXCLUSION_MASK,
+                profile=result["profile"],
+                run_id=analysis_run_id,
+            )
+        except Exception as candidate_error:
+            app.logger.exception("Suitability completed but candidate extraction failed.")
+            candidate_areas = {
+                "status": "failed",
+                "features": [],
+                "summary": None,
+                "message": (
+                    "Suitability assessment completed successfully, but candidate areas "
+                    f"could not be extracted: {candidate_error}"
+                ),
+            }
+
         # Convert local raster paths into API download links
         output_links = {}
 
@@ -221,6 +247,7 @@ def run_suitability_analysis():
             "status": "success",
             "message": "Suitability analysis completed successfully.",
             "results": {
+                "analysis_run_id": analysis_run_id,
                 "profile": result["profile"],
                 "weights": result["weights"],
                 "valid_cells": result["valid_cells"],
@@ -231,7 +258,8 @@ def run_suitability_analysis():
                 "classification_counts": (
                     result["classification_counts"]
                 ),
-                "outputs": output_links
+                "outputs": output_links,
+                "candidate_areas": candidate_areas
             }
         }
 

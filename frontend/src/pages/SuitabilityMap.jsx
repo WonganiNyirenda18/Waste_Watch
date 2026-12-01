@@ -1,7 +1,8 @@
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import {
+  GeoJSON,
   MapContainer,
   TileLayer,
   useMap,
@@ -60,6 +61,61 @@ function formatNumber(value, decimals = 0) {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   })
+}
+
+function addCandidatePopup(feature, layer) {
+  const properties = feature.properties || {}
+  const content = document.createElement('div')
+  const heading = document.createElement('strong')
+  heading.textContent = properties.geographic_name
+    ? `${properties.geographic_name} · ${properties.candidate_id}`
+    : properties.candidate_id || 'Candidate area'
+  content.appendChild(heading)
+
+  const details = [
+    `Area: ${formatNumber(properties.area_ha, 2)} ha`,
+    `Total contributing grid units: ${formatNumber(properties.total_contributing_cells)}`,
+    `High cells: ${formatNumber(properties.high_cells)}`,
+    `Very High cells: ${formatNumber(properties.very_high_cells)}`,
+    `Mean suitability score: ${formatNumber(properties.mean_suitability_score, 2)} / 100`,
+    `Profile: ${PROFILE_LABELS[properties.analysis_profile] || properties.analysis_profile || 'Unavailable'}`,
+  ]
+  for (const detail of details) {
+    const line = document.createElement('div')
+    line.textContent = detail
+    content.appendChild(line)
+  }
+
+  const names = properties.geographic_names || []
+  if (names.length) {
+    const nameHeading = document.createElement('div')
+    nameHeading.textContent = 'Geographic areas and overlap:'
+    nameHeading.style.marginTop = '6px'
+    content.appendChild(nameHeading)
+    for (const name of names) {
+      const line = document.createElement('div')
+      line.textContent = `${name.name} (${name.type}) · ${formatNumber(name.overlap_percent, 1)}%`
+      content.appendChild(line)
+    }
+  }
+
+  if (properties.geographic_data_source) {
+    const source = document.createElement('div')
+    source.textContent = `Name source: ${properties.geographic_data_source}`
+    source.style.marginTop = '6px'
+    content.appendChild(source)
+  }
+  layer.bindPopup(content)
+}
+
+function candidateStyle() {
+  return {
+    color: '#0f172a',
+    weight: 2,
+    opacity: 0.95,
+    fillColor: '#38bdf8',
+    fillOpacity: 0.16,
+  }
 }
 
 /*
@@ -191,7 +247,7 @@ function RasterOverlay({ rasterUrl, onStatusChange }) {
   return null
 }
 
-function SuitabilityMapViewer({ rasterUrl }) {
+function SuitabilityMapViewer({ rasterUrl, candidateAreas, showCandidates }) {
   const [rasterStatus, setRasterStatus] = useState('Preparing map...')
 
   const isLoaded = rasterStatus === 'Raster displayed successfully.'
@@ -219,6 +275,15 @@ function SuitabilityMapViewer({ rasterUrl }) {
           rasterUrl={rasterUrl}
           onStatusChange={setRasterStatus}
         />
+
+        {showCandidates && candidateAreas?.features?.length > 0 && (
+          <GeoJSON
+            key={candidateAreas.features[0]?.properties?.analysis_run_id || candidateAreas.features.length}
+            data={candidateAreas}
+            style={candidateStyle}
+            onEachFeature={addCandidatePopup}
+          />
+        )}
       </MapContainer>
 
       {!isLoaded && (
@@ -256,6 +321,7 @@ export default function SuitabilityMap() {
   const [savedLatest, setSavedLatest] = useState(null)
   const [latestStatus, setLatestStatus] = useState(location.state?.results ? 'ready' : 'loading')
   const [latestError, setLatestError] = useState('')
+  const [showCandidates, setShowCandidates] = useState(true)
 
   useEffect(() => {
     if (location.state?.results) {
@@ -300,6 +366,14 @@ export default function SuitabilityMap() {
   const statistics = results?.statistics || {}
   const classificationCounts = results?.classification_counts || {}
   const outputs = results?.outputs || {}
+  const candidateResult = results?.candidate_areas
+  const candidateCollection = useMemo(
+    () => candidateResult?.status === 'success'
+      ? { type: 'FeatureCollection', features: candidateResult.features || [] }
+      : null,
+    [candidateResult],
+  )
+  const candidateSummary = candidateResult?.summary
 
   const hasResults = Boolean(results)
 
@@ -522,20 +596,52 @@ export default function SuitabilityMap() {
                   </p>
                 </div>
 
-                <span className="text-label-sm text-light-on-surface-variant">Use + / − or mouse wheel to zoom · drag to pan</span>
+                <label className="inline-flex items-center gap-2 text-label-md text-light-on-surface cursor-pointer">
+                  <input type="checkbox" checked={showCandidates} onChange={(event) => setShowCandidates(event.target.checked)} disabled={!candidateCollection?.features?.length} className="accent-sky-700" />
+                  Candidate areas
+                </label>
               </div>
 
-              <SuitabilityMapViewer rasterUrl={rasterUrl} />
+              <SuitabilityMapViewer rasterUrl={rasterUrl} candidateAreas={candidateCollection} showCandidates={showCandidates} />
 
               {/* Legend */}
               <div className="p-4 border-t border-light-outline-variant">
                 <h3 className="font-label text-label-md mb-1">Map guide</h3>
-                <p className="text-body-sm text-light-on-surface-variant">Colours show the assessment class assigned to each mapped grid unit. OpenStreetMap provides geographic context; no candidate sites or administrative boundaries are added.</p>
+                <div className="flex flex-wrap gap-4 mt-3 text-body-sm">
+                  <span className="inline-flex items-center gap-2"><span className="w-3.5 h-3.5 rounded-sm" style={{ backgroundColor: CLASS_COLORS['Very High'] }} />Very High (80–100)</span>
+                  <span className="inline-flex items-center gap-2"><span className="w-3.5 h-3.5 rounded-sm" style={{ backgroundColor: CLASS_COLORS.High }} />High (60–79)</span>
+                  <span className="inline-flex items-center gap-2"><span className="w-3.5 h-3.5 rounded-sm" style={{ backgroundColor: CLASS_COLORS.Moderate }} />Moderate (40–59)</span>
+                  <span className="inline-flex items-center gap-2"><span className="w-3.5 h-3.5 rounded-sm" style={{ backgroundColor: CLASS_COLORS.Low }} />Low (20–39)</span>
+                  <span className="inline-flex items-center gap-2"><span className="w-3.5 h-3.5 rounded-sm" style={{ backgroundColor: CLASS_COLORS['Very Low'] }} />Very Low (below 20)</span>
+                  <span className="inline-flex items-center gap-2"><span className="w-3.5 h-3.5 border-2 border-slate-900 bg-sky-300/50" />Candidate boundary</span>
+                </div>
+                <p className="text-body-sm text-light-on-surface-variant mt-3">The raster colours show suitability screening classes. Candidate outlines combine connected High and Very High grid units using eight-neighbour connectivity. OpenStreetMap provides map context. Candidate areas are preliminary screening results, not approved disposal sites.</p>
               </div>
             </section>
 
             {/* Right Inspector */}
             <aside className="lg:col-span-4 flex flex-col gap-gutter-lg">
+              <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 flex flex-col gap-gutter-sm">
+                <h2 className="font-headline text-title-md">Candidate area summary</h2>
+                {candidateSummary ? (
+                  <>
+                    <p className="font-headline text-headline-sm text-light-primary tabular-nums">
+                      {formatNumber(candidateSummary.candidate_count)} areas · {formatNumber(candidateSummary.combined_area_ha, 2)} ha combined
+                    </p>
+                    <p className="text-body-sm text-light-on-surface-variant">Connected High and Very High regions, identified after applying the analysis exclusion mask. No minimum area filter was applied.</p>
+                    <p className="text-label-sm text-light-on-surface-variant">{candidateResult.naming_status}</p>
+                    {candidateResult.geographic_data_source_url && (
+                      <a className="text-label-sm text-light-primary underline" href={candidateResult.geographic_data_source_url} target="_blank" rel="noreferrer">Boundary source: OCHA / HDX COD-AB</a>
+                    )}
+                  </>
+                ) : candidateResult?.status === 'failed' ? (
+                  <p role="status" className="text-body-sm text-status-warning">{candidateResult.message || 'Candidate extraction failed for this assessment. Suitability results remain available.'}</p>
+                ) : (
+                  <p className="text-body-sm text-light-on-surface-variant">Candidate extraction was not included in this saved assessment. Run the analysis again to generate candidate areas.</p>
+                )}
+                <p className="text-label-sm text-light-on-surface-variant pt-2 border-t border-light-outline-variant">These are preliminary screening areas, not verified or approved disposal sites.</p>
+              </article>
+
               {/* Class Counts */}
               <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 flex flex-col gap-gutter-md">
                 <header className="flex items-center justify-between gap-2">
