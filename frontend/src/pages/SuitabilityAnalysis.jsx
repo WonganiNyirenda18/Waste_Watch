@@ -45,26 +45,31 @@ const CRITERIA = [
     key: 'water',
     label: 'Distance from water bodies',
     description: 'Separation from rivers and streams.',
+    dataset: 'Lilongwe_Water_Suitability.tif',
   },
   {
     key: 'residential',
     label: 'Distance from residential areas',
     description: 'Buffers settlements and built-up neighborhoods.',
+    dataset: 'Lilongwe_Residential_Suitability.tif',
   },
   {
     key: 'roads',
     label: 'Road accessibility',
     description: 'Proximity to road network for collection vehicles.',
+    dataset: 'Lilongwe_Road_Suitability.tif',
   },
   {
     key: 'population',
     label: 'Population density',
     description: 'Prefers lower density areas from WorldPop raster.',
+    dataset: 'Lilongwe_Population_Suitability.tif',
   },
   {
     key: 'landuse',
     label: 'Land use / land cover',
     description: 'Reclassifies ESA WorldCover land-cover categories.',
+    dataset: 'Lilongwe_Landuse_Suitability.tif',
   },
 ]
 
@@ -217,54 +222,37 @@ export default function SuitabilityAnalysis() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row bg-light-surface text-light-on-surface font-body antialiased">
-      {/* Persistent Sidebar */}
-      <AppSidebar />
-
-      {/* Main Workspace */}
-      <div className="flex-1 flex flex-col min-w-0">
-        {/* Top Header */}
-        <header className="bg-light-surface-container-lowest border-b border-light-outline-variant px-6 py-4 flex flex-wrap items-center justify-between gap-gutter-md">
-          <div className="flex items-center gap-gutter-md">
-            <h1 className="font-headline text-headline-md text-light-on-surface">
-              Locate a potential site
-            </h1>
-
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-light-surface-container text-light-on-surface-variant font-label text-label-md">
-              <span
-                className="material-symbols-outlined text-[16px] text-light-primary"
-                aria-hidden="true"
-              >
-                location_on
-              </span>
-              Lilongwe City Study Area
-            </span>
+    <div className="min-h-screen flex flex-col bg-[#f6f8fa] text-light-on-surface font-body antialiased">
+      <header className="h-16 shrink-0 bg-white border-b border-light-outline-variant px-4 sm:px-6 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-4 min-w-0">
+          <div className="flex items-center gap-2.5 shrink-0">
+            <div className="w-9 h-9 rounded bg-light-primary text-light-on-primary flex items-center justify-center"><span className="material-symbols-outlined text-[20px]" aria-hidden="true">recycling</span></div>
+            <p className="font-headline text-title-md text-light-primary">WasteWatch GIS</p>
           </div>
+          <span className="hidden md:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-light-surface-container text-light-on-surface font-label text-label-sm font-medium whitespace-nowrap"><span className="material-symbols-outlined text-[15px] text-light-primary" aria-hidden="true">location_on</span>Lilongwe City Study Area</span>
+        </div>
+        <div className="flex items-center gap-2 sm:gap-3">
+          <label className="hidden sm:flex items-center gap-1.5 w-36 lg:w-60 rounded-lg bg-light-surface-container-low px-3 py-2 text-light-on-surface-variant" title="Global search is not available yet"><span className="material-symbols-outlined text-[18px]" aria-hidden="true">search</span><input aria-label="Global search unavailable" disabled placeholder="Search coordinates, wards, layers…" className="min-w-0 w-full bg-transparent text-body-sm placeholder:text-light-on-surface-variant disabled:cursor-not-allowed" /></label>
+          <span className="inline-flex items-center justify-center w-8 h-8 text-light-on-surface-variant" title="Notifications are not available yet" aria-label="Notifications unavailable"><span className="material-symbols-outlined text-[19px]" aria-hidden="true">notifications</span></span>
+          <span className="w-8 h-8 rounded-full bg-light-primary text-light-on-primary flex items-center justify-center" title="User profile is not available yet" aria-label="User profile unavailable"><span className="material-symbols-outlined text-[18px]" aria-hidden="true">person</span></span>
+        </div>
+      </header>
 
-          <div className="flex items-center gap-gutter-md">
-            <Link
-              to="/suitability-map"
-              className="inline-flex items-center justify-center gap-gutter-sm px-4 py-2 rounded bg-light-surface-container-lowest text-light-primary border border-light-outline-variant font-label text-label-lg hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change"
-            >
-              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                map
-              </span>
-              <span>View Map Results</span>
-            </Link>
-          </div>
-        </header>
-
-        {/* Main Content */}
-        <main className="flex-1 p-6 lg:p-8 flex flex-col gap-gutter-lg max-w-7xl w-full mx-auto">
+      <div className="flex flex-1 min-w-0">
+        <AppSidebar showBrand={false} showNavigationHeading className="w-14 sm:w-16 md:w-64 lg:w-72 shrink-0 bg-white border-r border-light-outline-variant flex flex-col min-h-[calc(100vh-4rem)]" />
+        <main className="flex-1 min-w-0 p-4 sm:p-5 lg:px-7 lg:py-6">
+          <div className="mx-auto max-w-[1600px] flex flex-col gap-4">
+            <section className="flex flex-wrap items-center justify-between gap-3">
+              <h1 className="font-headline text-headline-md text-light-on-surface">Locate potential site</h1>
+              <Link to="/suitability-map" className="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg bg-white text-light-on-surface border border-light-outline-variant font-label text-label-md shadow-sm hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors"><span className="material-symbols-outlined text-[18px] text-light-primary" aria-hidden="true">map</span>View Map Results</Link>
+            </section>
           {/* Guided Workflow Steps */}
           <section
             aria-label="Analysis workflow steps"
-            className="flex flex-wrap items-center gap-gutter-md text-label-md"
+            className="flex flex-wrap items-center gap-1.5 rounded-lg bg-white px-3 py-2 shadow-sm"
           >
-            <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-light-secondary-container text-light-on-secondary-container">
-              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                check_circle
-              </span>
+            <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-light-surface-container text-light-on-surface-variant text-label-sm">
+              <span className="material-symbols-outlined text-[14px] text-light-primary" aria-hidden="true">check_circle</span>
               <span>1. Study Area: Lilongwe City</span>
             </span>
 
@@ -275,7 +263,8 @@ export default function SuitabilityAnalysis() {
               arrow_forward
             </span>
 
-            <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-light-primary text-light-on-primary">
+            <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-light-primary text-light-on-primary text-label-sm">
+              <span className="w-1.5 h-1.5 rounded-full bg-white/30" aria-hidden="true" />
               <span>2. Select Profile &amp; Criteria Weights</span>
             </span>
 
@@ -286,34 +275,32 @@ export default function SuitabilityAnalysis() {
               arrow_forward
             </span>
 
-            <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-light-surface-container text-light-on-surface-variant">
+            <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-light-on-surface-variant text-label-sm">
+              <span className="material-symbols-outlined text-[14px]" aria-hidden="true">more_horiz</span>
               <span>3. Review candidate areas</span>
             </span>
           </section>
 
           {/* Profile / Category Selection Cards */}
           <section aria-label="Analysis profiles">
-            <div className="flex flex-wrap items-center justify-between gap-gutter-sm mb-3">
-              <div>
-                <h2 className="font-headline text-headline-sm text-light-on-surface">
-                  Choose an Analysis Profile
-                </h2>
-              </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h2 className="font-headline text-headline-sm text-light-on-surface">Choose an Analysis Profile</h2>
+              <span className="text-label-sm font-semibold tracking-wide text-light-on-surface-variant">SUITABILITY SCREENING PROFILES</span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-gutter-md items-stretch">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5 items-stretch">
               {PROFILE_CARDS.map((card) => {
                 const isSelected = activeProfile === card.id
+                const profileIcon = { balanced: 'balance', environmental: 'eco', accessibility: 'local_shipping', custom: 'tune' }[card.id]
 
                 return (
                   <button
                     key={card.id}
                     type="button"
                     onClick={() => selectProfile(card.id)}
-                    className={`text-left h-full bg-light-surface-container-lowest rounded-md p-5 flex flex-col justify-between gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change ${
-                      isSelected
-                        ? 'border-2 border-light-primary'
-                        : 'border border-light-outline-variant hover:border-light-primary'
+                    aria-pressed={isSelected}
+                    className={`text-left min-h-[148px] bg-white rounded-lg p-3.5 flex flex-col justify-between gap-2.5 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-all ${
+                      isSelected ? 'ring-2 ring-light-primary shadow-md' : 'border border-light-outline-variant hover:-translate-y-0.5 hover:shadow-md'
                     }`}
                   >
                     <div className="flex items-center justify-between w-full">
@@ -326,6 +313,7 @@ export default function SuitabilityAnalysis() {
                       >
                         {card.title}
                       </h3>
+                      {isSelected && <span className="material-symbols-outlined text-[20px] text-light-primary" aria-label="Selected">check_circle</span>}
                     </div>
 
                     <p
@@ -338,14 +326,9 @@ export default function SuitabilityAnalysis() {
                       {card.description}
                     </p>
 
-                    <span
-                      className={`font-mono text-mono-sm tabular-nums ${
-                        card.isSummaryMuted
-                          ? 'text-light-on-surface-variant'
-                          : 'text-light-primary'
-                      }`}
-                    >
-                      {card.summary}
+                    <span className="flex items-center justify-between gap-2">
+                      <span className={`font-mono text-mono-sm tabular-nums ${card.isSummaryMuted ? 'text-light-on-surface-variant' : 'text-light-primary'}`}>{card.summary}</span>
+                      <span className={`material-symbols-outlined text-[17px] ${isSelected ? 'text-light-primary' : 'text-light-on-surface-variant'}`} aria-hidden="true">{profileIcon}</span>
                     </span>
                   </button>
                 )
@@ -354,15 +337,15 @@ export default function SuitabilityAnalysis() {
           </section>
 
           {/* Two-Column Weighting Controls & Run Summary */}
-          <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-6 flex flex-col gap-2">
-            <label htmlFor="minimum-candidate-area" className="font-label text-label-lg text-light-on-surface">Minimum Candidate Area (ha)</label>
-            <input id="minimum-candidate-area" type="number" min="0" step="any" value={minimumCandidateAreaHa} onChange={(event) => setMinimumCandidateAreaHa(event.target.value)} aria-invalid={minimumCandidateAreaHa !== '' && (!Number.isFinite(Number(minimumCandidateAreaHa)) || Number(minimumCandidateAreaHa) < 0)} className="w-full max-w-xs rounded border border-light-outline-variant px-3 py-2 text-body-md" />
-            <p className="text-body-sm text-light-on-surface-variant">0 ha applies no minimum-area filtering. This is a screening filter that can be changed for each assessment, not an official legal or environmental requirement.</p>
+          <section className="rounded-xl bg-white p-4 sm:p-5 shadow-sm" aria-label="Minimum candidate area filter">
+              <div className="flex flex-wrap items-start justify-between gap-2"><label htmlFor="minimum-candidate-area" className="font-headline text-title-md text-light-on-surface">Minimum Candidate Area (ha)</label><span className="text-label-sm font-semibold tracking-wide text-light-on-surface-variant">SPATIAL FILTER THRESHOLD</span></div>
+              <div className="flex flex-wrap items-center gap-2 mt-1.5"><div className="relative w-full max-w-sm"><input id="minimum-candidate-area" type="number" min="0" step="any" value={minimumCandidateAreaHa} onChange={(event) => setMinimumCandidateAreaHa(event.target.value)} aria-invalid={minimumCandidateAreaHa !== '' && (!Number.isFinite(Number(minimumCandidateAreaHa)) || Number(minimumCandidateAreaHa) < 0)} className="w-full rounded-lg border border-light-outline-variant bg-light-surface-container-low px-3 py-2 pr-20 text-body-sm focus:outline-2 focus:outline-light-primary" /><span className="absolute right-3 top-1/2 -translate-y-1/2 text-label-sm font-semibold text-light-on-surface-variant">hectares</span></div><button type="button" onClick={() => setMinimumCandidateAreaHa('0')} className="px-3 py-2 rounded-lg bg-light-surface-container text-light-on-surface-variant font-label text-label-sm hover:bg-light-surface-container-high">Reset</button></div>
+            <p className="text-body-sm text-light-on-surface-variant mt-2">0 ha applies no minimum-area filtering. This is an optional screening filter, not an official legal or environmental requirement.</p>
           </section>
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             {/* Left: Five Criteria Sliders */}
-            <section className="lg:col-span-7 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-6 flex flex-col gap-gutter-lg">
-              <div className="flex flex-wrap items-center justify-between gap-gutter-sm border-b border-light-outline-variant pb-4">
+            <section className="lg:col-span-8 rounded-xl bg-white p-4 shadow-sm flex flex-col gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-light-outline-variant pb-3">
                 <div>
                   <h2 className="font-headline text-headline-sm text-light-on-surface">
                     Five Weighted Criteria
@@ -374,8 +357,8 @@ export default function SuitabilityAnalysis() {
                 </div>
 
                 <div className="flex items-center gap-gutter-sm">
-                  <span className="text-label-md text-light-on-surface-variant">
-                    Total:
+                  <span className="text-label-sm font-semibold text-light-on-surface-variant">
+                    TOTAL:
                   </span>
 
                   <span
@@ -393,24 +376,13 @@ export default function SuitabilityAnalysis() {
                 </div>
               </div>
 
-              <div className="flex flex-col gap-gutter-lg">
+              <div className="flex flex-col gap-3">
                 {CRITERIA.map((criterion) => (
                   <label
                     key={criterion.key}
-                    className="flex flex-col gap-gutter-xs w-full"
+                    className="flex flex-col gap-0.5 w-full"
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="font-label text-label-lg text-light-on-surface">
-                        {criterion.label}{' '}
-                        <span className="font-mono text-mono-sm text-light-on-surface-variant">
-                          ({criterion.key})
-                        </span>
-                      </span>
-
-                      <span className="font-mono text-mono-md text-light-primary tabular-nums">
-                        {weights[criterion.key]}%
-                      </span>
-                    </div>
+                    <span className="flex items-center justify-between gap-3"><span className="font-label text-label-md text-light-on-surface">{criterion.label} <span className="font-mono text-mono-sm text-light-on-surface-variant">({criterion.key})</span></span><span className="font-mono text-mono-md font-semibold text-light-primary tabular-nums">{weights[criterion.key]}%</span></span>
 
                     <input
                       type="range"
@@ -422,23 +394,22 @@ export default function SuitabilityAnalysis() {
                         handleSliderChange(criterion.key, e.target.value)
                       }
                       onKeyDown={handleSliderKeyDown}
-                      className="w-full h-2 bg-light-surface-container-high rounded-full appearance-none cursor-pointer accent-light-primary"
+                      aria-label={`${criterion.label} weight`}
+                      className="w-full h-1.5 bg-light-surface-container-high rounded-full appearance-none cursor-pointer accent-light-primary"
                     />
 
-                    <span className="text-body-sm text-light-on-surface-variant">
-                      {criterion.description}
-                    </span>
+                    <span className="flex flex-wrap justify-between gap-x-3 gap-y-1 text-body-sm text-light-on-surface-variant"><span>{criterion.description}</span><span className="font-mono text-mono-sm">Layer: {criterion.dataset}</span></span>
                   </label>
                 ))}
               </div>
 
               {!isTotalValid && (
                 <div
-                  className="flex items-start gap-gutter-md p-3.5 rounded bg-light-surface-container-low border border-status-warning"
+                  className="flex items-start gap-2 p-3 rounded-lg bg-light-surface-container-low border border-status-warning"
                   role="alert"
                 >
                   <span
-                    className="material-symbols-outlined text-status-warning text-[20px] shrink-0 mt-0.5"
+                    className="material-symbols-outlined text-status-warning text-[18px] shrink-0 mt-0.5"
                     aria-hidden="true"
                   >
                     warning
@@ -451,11 +422,11 @@ export default function SuitabilityAnalysis() {
                 </div>
               )}
 
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-light-outline-variant">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-light-outline-variant">
                 <button
                   type="button"
                   onClick={() => selectProfile('balanced')}
-                  className="inline-flex items-center justify-center gap-gutter-sm px-4 py-2 rounded bg-light-surface-container-lowest text-light-primary border border-light-outline-variant font-label text-label-lg hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change"
+                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-light-surface-container text-light-primary border border-light-outline-variant font-label text-label-md hover:bg-light-surface-container-high transition-colors"
                 >
                   <span>Reset to Balanced</span>
                 </button>
@@ -463,8 +434,8 @@ export default function SuitabilityAnalysis() {
             </section>
 
             {/* Right: Mandatory Exclusions & Submit */}
-            <aside className="lg:col-span-5 flex flex-col gap-gutter-lg">
-              <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-6 flex flex-col gap-gutter-md">
+            <aside className="lg:col-span-4 flex flex-col gap-4">
+              <article className="order-2 bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-4 flex flex-col gap-2 shadow-sm">
                 <header className="flex items-center justify-between">
                   <h2 className="font-headline text-headline-sm text-light-on-surface">Existing-site exclusions</h2>
 
@@ -493,18 +464,18 @@ export default function SuitabilityAnalysis() {
               </article>
 
               {/* Run Analysis */}
-              <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-6 flex flex-col gap-gutter-md">
+              <article className="order-1 bg-white rounded-xl p-4 flex flex-col gap-2.5 shadow-sm">
                 <button
                   type="button"
                   onClick={handleRunClick}
                   disabled={!isTotalValid || loading}
-                  className={`w-full inline-flex items-center justify-center gap-gutter-sm px-5 py-3 rounded bg-light-primary text-light-on-primary font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change ${
+                  className={`w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg bg-light-primary text-light-on-primary font-label text-label-md shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 transition-colors ${
                     isTotalValid && !loading
                       ? 'hover:bg-light-primary-container'
                       : 'opacity-50 cursor-not-allowed'
                   }`}
                 >
-                  <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                  <span className="material-symbols-outlined text-[19px]" aria-hidden="true">
                     {loading ? 'hourglass_top' : 'play_arrow'}
                   </span>
 
@@ -538,8 +509,10 @@ export default function SuitabilityAnalysis() {
                   The results map will open automatically after successful
                   analysis.
                 </p>
+                <div className="border-t border-light-outline-variant pt-3"><p className="text-label-sm font-semibold text-light-on-surface">Existing-site exclusion</p><p className="text-body-sm text-light-on-surface-variant mt-1">The configured exclusion mask is used, but verified disposal-site geometries are not confirmed by this assessment.</p><span className="inline-flex mt-2 px-2 py-0.5 rounded-full bg-light-tertiary-container text-light-on-tertiary-container text-label-sm">Verified sites: not confirmed</span></div>
               </article>
             </aside>
+          </div>
           </div>
         </main>
       </div>
